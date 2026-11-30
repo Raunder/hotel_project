@@ -1,7 +1,7 @@
 r"""Сборка пояснительной записки в формате ГОСТ.
 
 Запуск:  .\.docx-tools\Scripts\python.exe .\tools\build_docx.py
-Результат: main_doc.docx (перезаписывается; резервная копия создаётся заранее).
+Результат: analysis.docx (перезаписывается; резервная копия создаётся заранее).
 """
 
 from pathlib import Path
@@ -18,7 +18,7 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
-OUT = Path(__file__).resolve().parent.parent / 'main_doc.docx'
+OUT = Path(__file__).resolve().parent.parent / 'analysis.docx'
 
 FONT = 'Times New Roman'
 FONT_SIZE = Pt(14)

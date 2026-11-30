@@ -13,11 +13,12 @@ hotel_project/hotel-frontend/dist/
 .env
 .env.*
 
-# --- Служебные файлы сборки пояснительной записки ---
+# --- Служебные файлы сборки анализа работы ---
 tools/toc_check.json
 tools/_stderr.log
 main_doc.dump.txt
-main_doc.pdf
+analysis.pdf
+analysis.original.docx
 main_doc.original.docx
 
 # --- Прочее ---

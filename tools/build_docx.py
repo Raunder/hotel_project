@@ -1,4 +1,4 @@
-r"""Сборка main_doc.docx по ГОСТ.
+r"""Сборка analysis.docx по ГОСТ.
 
 Двухпроходная схема: оглавление содержит реальные номера страниц,
 поэтому сначала документ собирается с нулевыми номерами, конвертируется
@@ -19,7 +19,7 @@ import content  # noqa: E402
 from docx_kit import Doc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'main_doc.docx'
+OUT = ROOT / 'analysis.docx'
 
 
 def collect_headings() -> list:

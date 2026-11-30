@@ -7,7 +7,7 @@ from docx import Document
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
-path = Path(__file__).resolve().parent.parent / 'main_doc.docx'
+path = Path(__file__).resolve().parent.parent / 'analysis.docx'
 doc = Document(str(path))
 
 print(f'file: {path.name}, {path.stat().st_size} bytes')

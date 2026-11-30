@@ -1,7 +1,7 @@
 """Определение страниц заголовков по PDF и запись карты в JSON.
 
 Использование:
-    python tools/toc_map.py main_doc.pdf toc.json
+    python tools/toc_map.py analysis.pdf toc.json
 """
 
 import json
