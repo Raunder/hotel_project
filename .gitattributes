@@ -1,0 +1,11 @@
+# Нормализация переводов строк: в репозитории хранится LF.
+* text=auto
+
+# Бинарные файлы не нормализуются и не диффятся как текст.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.docx binary
+*.pdf binary
+*.zip binary

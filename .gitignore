@@ -1,0 +1,26 @@
+# --- Виртуальные окружения и артефакты Python ---
+.venv/
+.docx-tools/
+__pycache__/
+*.py[cod]
+*.sqlite3
+
+# --- Фронтенд ---
+hotel_project/hotel-frontend/node_modules/
+hotel_project/hotel-frontend/dist/
+
+# --- Переменные окружения и секреты ---
+.env
+.env.*
+
+# --- Служебные файлы сборки пояснительной записки ---
+tools/toc_check.json
+tools/_stderr.log
+main_doc.dump.txt
+main_doc.pdf
+main_doc.original.docx
+
+# --- Прочее ---
+*.log
+.DS_Store
+Thumbs.db
