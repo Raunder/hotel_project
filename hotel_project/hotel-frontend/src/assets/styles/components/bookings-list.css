@@ -1,0 +1,265 @@
+.bookings-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--spacing-xl) var(--spacing-lg);
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--spacing-xl);
+}
+
+.page-header h2 {
+  font-size: 2rem;
+  color: var(--color-text-primary);
+}
+
+.btn-create {
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  padding: 12px 24px;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-weight: 600;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.btn-create:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+}
+
+.loading {
+  text-align: center;
+  padding: 60px 0;
+}
+
+.spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid var(--color-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 20px;
+}
+
+.bookings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: var(--spacing-lg);
+}
+
+.booking-card {
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.booking-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+}
+
+.card-header {
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  padding: var(--spacing-md) 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.booking-id {
+  display: flex;
+  gap: var(--spacing-sm);
+  font-family: 'Courier New', monospace;
+}
+
+.id-label {
+  opacity: 0.8;
+  font-size: 0.85rem;
+}
+
+.id-value {
+  font-weight: 600;
+}
+
+.status-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-draft {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.status-pending {
+  background: #fff3cd;
+  color: #856404;
+}
+
+.status-confirmed {
+  background: #d4edda;
+  color: #155724;
+}
+
+.status-cancelled {
+  background: #f8d7da;
+  color: #721c24;
+}
+
+.status-completed {
+  background: #d1ecf1;
+  color: #0c5460;
+}
+
+.card-body {
+  padding: 20px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: var(--spacing-sm) 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.info-row:last-child {
+  border-bottom: none;
+}
+
+.info-label {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.info-value {
+  color: var(--color-text-primary);
+  font-weight: 500;
+}
+
+.info-row.total {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 2px solid #ecf0f1;
+}
+
+.info-row.total .info-value {
+  font-size: 1.2rem;
+  color: var(--color-success);
+  font-weight: 700;
+}
+
+.card-footer {
+  background: #f8f9fa;
+  padding: 12px 20px;
+  border-top: 1px solid #ecf0f1;
+}
+
+.created-at {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 80px 20px;
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.empty-icon {
+  font-size: 4rem;
+  margin-bottom: 20px;
+}
+
+.empty-state h3 {
+  color: var(--color-text-primary);
+  margin-bottom: 12px;
+}
+
+.empty-state p {
+  color: var(--color-text-secondary);
+  margin-bottom: var(--spacing-lg);
+}
+
+.btn-create-large {
+  display: inline-block;
+  background: var(--gradient-primary);
+  color: var(--color-white);
+  padding: 14px 32px;
+  border-radius: var(--radius-md);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.1rem;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.btn-create-large:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4);
+}
+
+@media (max-width: 768px) {
+  .page-header {
+    flex-direction: column;
+    gap: var(--spacing-md);
+    align-items: stretch;
+  }
+
+  .bookings-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Делаем router-link блочным и убираем стандартные стили ссылок */
+.booking-card-link {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.booking-card-link:hover .booking-card {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
+  border-color: var(--color-primary);
+}
+
+.card-footer {
+  background: #f8f9fa;
+  padding: 12px 20px;
+  border-top: 1px solid #ecf0f1;
+  
+  /* 👇 ДОБАВЛЯЕМ ЭТИ СТРОКИ 👇 */
+  display: flex;
+  justify-content: space-between; /* Разносит элементы по разным краям */
+  align-items: center; /* Выравнивает их по вертикали по центру */
+}
+
+.created-at {
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+.click-hint {
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  /* Добавляем плавный переход и для цвета тоже */
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+/* При наведении на всю карточку-ссылку, подсказка сдвигается и темнеет */
+.booking-card-link:hover .click-hint {
+  transform: translateX(6px); /* Чуть сильнее сдвиг для заметности */
+  color: var(--color-primary-dark);
+}
