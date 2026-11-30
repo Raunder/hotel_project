@@ -2,7 +2,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from .models import (
     User, Client, Staff, RoomType, Room, 
-    Service, Booking, BookingRoom, BookingService
+    Service, Booking, BookingRoom, BookingService,
+    Amenity, RoomAmenity, AuditLog
 )
 
 
@@ -62,12 +63,19 @@ class RoomTypeAdmin(admin.ModelAdmin):
 
 
 # 5. Номера (inline для отображения типа номера)
+class RoomAmenityInline(admin.TabularInline):
+    model = RoomAmenity
+    extra = 1
+    autocomplete_fields = ('amenity',)
+
+
 @admin.register(Room)
 class RoomAdmin(admin.ModelAdmin):
     list_display = ('room_number', 'floor', 'room_type', 'status')
     list_filter = ('status', 'floor', 'room_type')
     search_fields = ('room_number',)
     list_editable = ('status',)  # Можно менять статус прямо в списке
+    inlines = [RoomAmenityInline]
     
     fieldsets = (
         ('Основная информация', {
@@ -151,3 +159,47 @@ class BookingRoomAdmin(admin.ModelAdmin):
 class BookingServiceAdmin(admin.ModelAdmin):
     list_display = ('booking', 'service', 'quantity')
     autocomplete_fields = ('booking', 'service')
+
+
+# 11. Удобства номеров
+@admin.register(Amenity)
+class AmenityAdmin(admin.ModelAdmin):
+    list_display = ('name', 'category', 'is_active')
+    list_filter = ('category', 'is_active')
+    search_fields = ('name',)
+    list_editable = ('is_active',)
+
+
+@admin.register(RoomAmenity)
+class RoomAmenityAdmin(admin.ModelAdmin):
+    list_display = ('room', 'amenity')
+    list_filter = ('amenity',)
+    autocomplete_fields = ('room', 'amenity')
+
+
+# 12. Журнал аудита: только чтение, заполняется триггером БД
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = (
+        'changed_at', 'table_name', 'operation', 'record_id_short', 'changed_by'
+    )
+    list_filter = ('table_name', 'operation')
+    search_fields = ('record_id', 'changed_by')
+    date_hierarchy = 'changed_at'
+    readonly_fields = (
+        'table_name', 'record_id', 'operation',
+        'old_data', 'new_data', 'changed_by', 'transaction_id', 'changed_at',
+    )
+
+    def record_id_short(self, obj):
+        return str(obj.record_id)[:8] + '...'
+    record_id_short.short_description = 'Запись'
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

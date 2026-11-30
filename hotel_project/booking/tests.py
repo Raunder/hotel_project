@@ -8,10 +8,13 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from .models import (
+    Amenity,
+    AuditLog,
     Booking,
     BookingRoom,
     Client,
     Room,
+    RoomAmenity,
     RoomType,
     User,
 )
@@ -369,3 +372,75 @@ class CurrentUserTests(BookingTestBase):
         client = self.api_client_for(self.staff_user)
         response = client.get(reverse('current-user'))
         self.assertEqual(response.data['role'], 'staff')
+
+
+class AmenityTests(BookingTestBase):
+    """Третья связь «многие ко многим»: номер ↔ удобство."""
+
+    def test_room_has_amenities(self):
+        wifi = Amenity.objects.create(name='Wi-Fi')
+        safe = Amenity.objects.create(name='Сейф')
+        RoomAmenity.objects.create(room=self.room, amenity=wifi)
+        RoomAmenity.objects.create(room=self.room, amenity=safe)
+
+        self.assertEqual(self.room.amenities.count(), 2)
+        self.assertEqual(wifi.rooms.count(), 1)
+        self.assertIn('Wi-Fi', str(wifi))
+
+    def test_duplicate_amenity_pair_is_rejected(self):
+        wifi = Amenity.objects.create(name='Wi-Fi')
+        RoomAmenity.objects.create(room=self.room, amenity=wifi)
+
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                RoomAmenity.objects.create(room=self.room, amenity=wifi)
+
+
+class AuditLogTests(BookingTestBase):
+    """Журнал аудита заполняется триггером БД, а не приложением."""
+
+    def test_booking_insert_is_audited(self):
+        AuditLog.objects.all().delete()
+
+        booking = Booking.objects.create(
+            client=self.client_profile,
+            check_in=self.end + timedelta(days=30),
+            check_out=self.end + timedelta(days=31),
+            status='draft',
+            total_amount=100,
+        )
+
+        row = AuditLog.objects.get(
+            table_name='bookings', record_id=str(booking.id)
+        )
+        self.assertEqual(row.operation, 'INSERT')
+        self.assertIsNone(row.old_data)
+        self.assertEqual(row.new_data['status'], 'draft')
+        self.assertIsNotNone(row.changed_at)
+        self.assertIsNotNone(row.transaction_id)
+
+    def test_booking_update_keeps_before_and_after(self):
+        AuditLog.objects.all().delete()
+
+        self.booking.status = 'cancelled'
+        self.booking.save(update_fields=['status'])
+
+        row = AuditLog.objects.filter(
+            table_name='bookings', record_id=str(self.booking.id)
+        ).latest('id')
+        self.assertEqual(row.operation, 'UPDATE')
+        self.assertEqual(row.old_data['status'], 'confirmed')
+        self.assertEqual(row.new_data['status'], 'cancelled')
+
+    def test_room_status_change_is_audited(self):
+        AuditLog.objects.all().delete()
+
+        self.room.status = 'maintenance'
+        self.room.save(update_fields=['status'])
+
+        row = AuditLog.objects.filter(
+            table_name='rooms', record_id=str(self.room.id)
+        ).latest('id')
+        self.assertEqual(row.operation, 'UPDATE')
+        self.assertEqual(row.new_data['status'], 'maintenance')
+        self.assertEqual(row.old_data['status'], 'available')

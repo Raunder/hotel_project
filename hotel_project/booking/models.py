@@ -176,3 +176,90 @@ class BookingRoom(models.Model):
         db_table = 'booking_rooms'
         unique_together = ('booking', 'room') # Уникальность пары
 
+
+class Amenity(models.Model):
+    """Удобство номера: Wi-Fi, кондиционер, сейф и т. п."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=100, unique=True, verbose_name="Название")
+    category = models.CharField(max_length=50, blank=True, verbose_name="Категория")
+    is_active = models.BooleanField(default=True, verbose_name="Активно")
+
+    class Meta:
+        db_table = 'amenities'
+        verbose_name = "Удобство"
+        verbose_name_plural = "Удобства"
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class RoomAmenity(models.Model):
+    """Связь M:N: номер ↔ удобство.
+
+    Реализована явной моделью, как и остальные связи «многие ко многим»
+    проекта: это позволяет добавлять атрибуты связи, не меняя схему.
+    """
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    room = models.ForeignKey(
+        Room, on_delete=models.CASCADE,
+        related_name='amenities', verbose_name="Номер"
+    )
+    amenity = models.ForeignKey(
+        Amenity, on_delete=models.CASCADE,
+        related_name='rooms', verbose_name="Удобство"
+    )
+
+    class Meta:
+        db_table = 'room_amenities'
+        unique_together = ('room', 'amenity')
+        verbose_name = "Удобство номера"
+        verbose_name_plural = "Удобства номеров"
+
+    def __str__(self):
+        return f"{self.room} — {self.amenity}"
+
+
+class AuditLog(models.Model):
+    """Журнал изменений.
+
+    Заполняется триггером audit_row (db/migrations/002_audit.sql) на таблицах
+    bookings и rooms, поэтому через ORM сюда обычно только читают. Запись
+    из приложения не запрещена, но не является штатным путём.
+    """
+    OPERATION_CHOICES = [
+        ('INSERT', 'Создание'),
+        ('UPDATE', 'Изменение'),
+        ('DELETE', 'Удаление'),
+    ]
+
+    id = models.BigAutoField(primary_key=True)
+    table_name = models.CharField(max_length=63, verbose_name="Таблица")
+    record_id = models.CharField(max_length=64, verbose_name="Идентификатор записи")
+    operation = models.CharField(
+        max_length=10, choices=OPERATION_CHOICES, verbose_name="Операция"
+    )
+    old_data = models.JSONField(null=True, blank=True, verbose_name="Было")
+    new_data = models.JSONField(null=True, blank=True, verbose_name="Стало")
+    changed_by = models.CharField(max_length=100, verbose_name="Кто изменил")
+    transaction_id = models.BigIntegerField(
+        null=True, blank=True, verbose_name="Номер транзакции"
+    )
+    changed_at = models.DateTimeField(auto_now_add=True, verbose_name="Когда")
+
+    class Meta:
+        db_table = 'audit_log'
+        verbose_name = "Запись журнала аудита"
+        verbose_name_plural = "Журнал аудита"
+        ordering = ['-changed_at']
+        indexes = [
+            models.Index(fields=['table_name', 'record_id'], name='audit_log_record_idx'),
+            models.Index(fields=['changed_at'], name='audit_log_changed_idx'),
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.changed_at:%d.%m.%Y %H:%M} {self.operation} "
+            f"{self.table_name}#{self.record_id[:8]}"
+        )
+
