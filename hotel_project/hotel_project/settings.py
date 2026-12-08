@@ -10,6 +10,7 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
 from datetime import timedelta
 
@@ -20,13 +21,21 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-n3oy^h8z8cc)(^lx&4o#04r=(!0%5g6c6irk5l)_sow*5(*y-e'
+# Настройки читаются из окружения с безопасными значениями по умолчанию:
+# это позволяет запускать проект локально без .env и в контейнерах — с .env.
+SECRET_KEY = os.environ.get(
+    'DJANGO_SECRET_KEY',
+    'django-insecure-n3oy^h8z8cc)(^lx&4o#04r=(!0%5g6c6irk5l)_sow*5(*y-e',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',')
+    if host.strip()
+]
 
 
 # Application definition
@@ -86,10 +95,11 @@ WSGI_APPLICATION = 'hotel_project.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': 'hotel_db',          # Замените на имя вашей базы данных
-        'USER': 'postgres',          # Замените на имя пользователя PostgreSQL
-        'HOST': 'localhost',         # Или '127.0.0.1'
-        'PORT': '5432',              # Стандартный порт PostgreSQL
+        'NAME': os.environ.get('DB_NAME', 'hotel_db'),
+        'USER': os.environ.get('DB_USER', 'postgres'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', ''),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', '5432'),
     }
 }
 
@@ -169,9 +179,12 @@ SIMPLE_JWT = {
 
 # Разрешенные источники (фронтенд)
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:5173",  # Vite dev server
-    "http://127.0.0.1:5173",
-    # В продакшене здесь будет ваш домен: "https://yourdomain.com"
+    origin.strip()
+    for origin in os.environ.get(
+        'CORS_ALLOWED_ORIGINS',
+        'http://localhost:5173,http://127.0.0.1:5173',
+    ).split(',')
+    if origin.strip()
 ]
 
 # Для разработки можно разрешить все источники (НЕ БЕЗОПАСНО для продакшена!)
