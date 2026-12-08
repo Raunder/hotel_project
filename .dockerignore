@@ -1,0 +1,17 @@
+# Данные, артефакты сборки и локальные окружения не нужны в образе.
+.git
+.gitignore
+.venv/
+.docx-tools/
+__pycache__/
+*.py[cod]
+
+hotel_project/hotel-frontend/node_modules/
+hotel_project/hotel-frontend/dist/
+
+db/backup/dumps/
+tools/
+docs/
+*.pdf
+*.docx
+course_requirements.txt

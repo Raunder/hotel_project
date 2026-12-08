@@ -12,6 +12,7 @@ hotel_project/hotel-frontend/dist/
 # --- Переменные окружения и секреты ---
 .env
 .env.*
+!.env.example
 
 # --- Служебные файлы сборки анализа работы ---
 tools/toc_check.json
@@ -20,6 +21,9 @@ main_doc.dump.txt
 analysis.pdf
 analysis.original.docx
 main_doc.original.docx
+
+# --- Дампы резервных копий ---
+db/backup/dumps/
 
 # --- Прочее ---
 *.log

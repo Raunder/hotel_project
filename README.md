@@ -78,6 +78,20 @@ npm run dev
 Приложение откроется на `http://localhost:5173`. Адрес API — переменная
 `VITE_API_BASE_URL` (по умолчанию `http://127.0.0.1:8000/api`).
 
+### 4. Запуск через Docker Compose (опционально)
+
+```powershell
+Copy-Item .env.example .env     # при необходимости измените пароль и ключ
+docker compose up --build
+```
+
+Поднимаются три сервиса: `db` (PostgreSQL 18 с томом), `backend`
+(Django, применяет миграции при старте) и `frontend` (Vite dev server).
+API — `http://localhost:8000`, приложение — `http://localhost:5173`.
+
+Настройки читаются из окружения (`DB_*`, `DJANGO_*`, `CORS_ALLOWED_ORIGINS`),
+поэтому без `.env` проект работает с локальными значениями по умолчанию.
+
 ## Тесты
 
 ```powershell
