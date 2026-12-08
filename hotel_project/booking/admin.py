@@ -113,20 +113,25 @@ class BookingServiceInline(admin.TabularInline):
 # 9. Бронирования (самая сложная модель)
 @admin.register(Booking)
 class BookingAdmin(admin.ModelAdmin):
-    list_display = ('id_short', 'client', 'check_in', 'check_out', 'status', 'total_amount', 'created_at')
+    list_display = ('id_short', 'client', 'check_in', 'check_out', 'status',
+                    'discount_percent', 'total_amount', 'created_at')
     list_filter = ('status', 'check_in', 'check_out')
     search_fields = ('client__user__username', 'id')
     date_hierarchy = 'check_in'
-    readonly_fields = ('id', 'created_at')
-    
+    readonly_fields = ('id', 'created_at', 'discount_percent', 'discount_amount', 'total_amount')
+
     inlines = [BookingRoomInline, BookingServiceInline]
-    
+
     fieldsets = (
         ('Основная информация', {
-            'fields': ('id', 'client', 'status', 'total_amount')
+            'fields': ('id', 'client', 'status')
         }),
         ('Даты', {
             'fields': ('check_in', 'check_out')
+        }),
+        ('Стоимость', {
+            'fields': ('discount_percent', 'discount_amount', 'total_amount'),
+            'description': 'Рассчитывается сервером: цена типа номера, услуги и правило скидок.'
         }),
         ('Сотрудник', {
             'fields': ('staff',),

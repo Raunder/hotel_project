@@ -1,6 +1,7 @@
 from django.db import transaction
 from rest_framework import serializers
 
+from .pricing import build_breakdown
 from .models import (
     Booking, BookingRoom, BookingService, 
     Room, Service, Client, RoomType
@@ -43,9 +44,11 @@ class BookingServiceReadSerializer(serializers.ModelSerializer):
 
 # 7. Сериализатор для записи BookingRoom (используется при создании)
 class BookingRoomWriteSerializer(serializers.ModelSerializer):
+    """Принимает только номер: цена берётся из типа номера на сервере."""
+
     class Meta:
         model = BookingRoom
-        fields = ['room', 'price_at_booking']
+        fields = ['room']
 
 
 #8. Сериализатор для записи BookingService (используется при создании)
@@ -69,7 +72,8 @@ class BookingSerializer(serializers.ModelSerializer):
         model = Booking
         fields = [
             'id', 'client', 'client_name', 'staff', 'staff_name',
-            'check_in', 'check_out', 'total_amount', 'status', 
+            'check_in', 'check_out', 'total_amount', 'status',
+            'discount_percent', 'discount_amount',
             'created_at', 'booking_rooms', 'booking_services'
         ]
         read_only_fields = ['id', 'created_at']
@@ -77,18 +81,20 @@ class BookingSerializer(serializers.ModelSerializer):
 
 # 6. Сериализатор для СОЗДАНИЯ бронирования (POST-запрос)
 class BookingCreateSerializer(serializers.ModelSerializer):
-    # Позволяет передать список номеров при создании брони
-    # Формат: [{"room": "uuid-номера", "price_at_booking": 5000.00}, ...]
+    # Номера передаются только идентификатором: цену за ночь берёт сервер
+    # из типа номера, чтобы клиент не мог её подменить.
+    # Формат: [{"room": "uuid-номера"}, ...]
     rooms = BookingRoomWriteSerializer(many=True, write_only=True)
     services = BookingServiceWriteSerializer(many=True, write_only=True, required=False)
-    
+
     class Meta:
         model = Booking
         fields = [
-            'id', 'client', 'check_in', 'check_out', 
-            'status', 'total_amount', 'rooms', 'services'
+            'id', 'client', 'check_in', 'check_out',
+            'status', 'total_amount', 'discount_percent', 'discount_amount',
+            'rooms', 'services'
         ]
-        read_only_fields = ['id']
+        read_only_fields = ['id', 'total_amount', 'discount_percent', 'discount_amount']
         # Клиента подставляет ViewSet из профиля текущего пользователя,
         # если бронь создаёт не сотрудник.
         extra_kwargs = {'client': {'required': False}}
@@ -138,24 +144,68 @@ class BookingCreateSerializer(serializers.ModelSerializer):
 
     @transaction.atomic
     def create(self, validated_data):
-        """
-        Переопределяем метод создания для обработки вложенных данных.
-        """
+        """Создаёт бронь, рассчитывая стоимость на сервере."""
         rooms_data = validated_data.pop('rooms', [])
         services_data = validated_data.pop('services', [])
-        
-        # Создаем основное бронирование
+
+        rooms = [item['room'] for item in rooms_data]
+        services = [(item['service'], item.get('quantity', 1)) for item in services_data]
+
+        breakdown = build_breakdown(
+            validated_data['check_in'],
+            validated_data['check_out'],
+            rooms,
+            services,
+            validated_data.get('client'),
+        )
+
+        validated_data['discount_percent'] = breakdown['discount_percent']
+        validated_data['discount_amount'] = breakdown['discount_amount']
+        validated_data['total_amount'] = breakdown['total_amount']
+
         booking = Booking.objects.create(**validated_data)
-        
-        # Создаем связи с номерами
-        for room_data in rooms_data:
-            BookingRoom.objects.create(booking=booking, **room_data)
-        
-        # Создаем связи с услугами
-        for service_data in services_data:
-            BookingService.objects.create(booking=booking, **service_data)
-        
+
+        for row in breakdown['rooms']:
+            BookingRoom.objects.create(
+                booking=booking,
+                room=row['room'],
+                price_at_booking=row['price_per_night'],
+            )
+
+        for row in breakdown['services']:
+            BookingService.objects.create(
+                booking=booking,
+                service=row['service'],
+                quantity=row['quantity'],
+            )
+
         return booking
+
+
+class QuoteSerializer(serializers.Serializer):
+    """Запрос предварительного расчёта стоимости (без создания брони)."""
+
+    client = serializers.PrimaryKeyRelatedField(
+        queryset=Client.objects.all(), required=False, allow_null=True
+    )
+    room = serializers.PrimaryKeyRelatedField(queryset=Room.objects.all())
+    check_in = serializers.DateTimeField()
+    check_out = serializers.DateTimeField()
+    services = BookingServiceWriteSerializer(many=True, required=False)
+
+    def validate(self, attrs):
+        if attrs['check_out'] <= attrs['check_in']:
+            raise serializers.ValidationError(
+                'Дата выезда должна быть позже даты заезда.'
+            )
+
+        items = attrs.get('services') or []
+        ids = [item['service'].id for item in items]
+        if len(ids) != len(set(ids)):
+            raise serializers.ValidationError(
+                {'services': 'Одна и та же услуга указана более одного раза.'}
+            )
+        return attrs
     
 
 # 9. Простой сериализатор для списка клиентов (выпадающий список)

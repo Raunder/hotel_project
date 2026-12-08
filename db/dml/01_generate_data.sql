@@ -78,13 +78,17 @@ select gen_random_uuid()                       as booking_id,
        cl.id                                   as client_id,
        s.start_ts + time '14:00'                    as check_in,
        s.start_ts + (s.dur * interval '1 day') + time '12:00' as check_out,
-       s.base_price * s.dur                    as total_amount,
+       fn_discount_percent(s.dur, cl.loyalty_points)           as discount_percent,
+       round(s.base_price * s.dur
+             * fn_discount_percent(s.dur, cl.loyalty_points) / 100.0, 2)  as discount_amount,
+       round(s.base_price * s.dur
+             * (1 - fn_discount_percent(s.dur, cl.loyalty_points) / 100.0), 2) as total_amount,
        case when s.rn % 17 = 0 then 'cancelled'
             when s.rn % 5  = 0 then 'pending'
             else 'confirmed' end               as status
   from gen_slots s
   join lateral (
-        select id
+        select id, loyalty_points
           from clients
          order by id
          offset (s.rn % (select count(*) from clients))
@@ -93,10 +97,11 @@ select gen_random_uuid()                       as booking_id,
 
 insert into bookings (
     id, client_id, staff_id, check_in, check_out,
-    total_amount, status, created_at
+    total_amount, discount_percent, discount_amount, status, created_at
 )
 select booking_id, client_id, null, check_in, check_out,
-       total_amount, status, check_in - interval '5 days'
+       total_amount, discount_percent, discount_amount, status,
+       check_in - interval '5 days'
   from gen_bookings;
 
 insert into booking_rooms (id, booking_id, room_id, price_at_booking)
@@ -121,6 +126,27 @@ analyze booking_services;
 analyze audit_log;
 analyze clients;
 analyze rooms;
+
+-- 8. Выравнивание итогов: сумма должна совпадать с fn_booking_total.
+--    Скидка уменьшает только проживание, услуги прибавляются полностью.
+update bookings b
+   set discount_percent = d.pct,
+       discount_amount  = round(fn_booking_room_total(b.id) * d.pct / 100.0, 2),
+       total_amount     = round(
+                              fn_booking_room_total(b.id) * (1 - d.pct / 100.0)
+                              + fn_booking_services_total(b.id),
+                              2
+                          )
+  from (
+        select b2.id,
+               fn_discount_percent(
+                   greatest((b2.check_out::date - b2.check_in::date), 0),
+                   coalesce(c.loyalty_points, 0)
+               ) as pct
+          from bookings b2
+          left join clients c on c.id = b2.client_id
+  ) d
+ where b.id = d.id;
 
 -- Временные таблицы живут до конца сессии; удаляем явно, чтобы скрипт
 -- можно было выполнить повторно в том же подключении.

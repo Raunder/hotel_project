@@ -16,6 +16,7 @@ from .models import (
     Room,
     RoomAmenity,
     RoomType,
+    Service,
     User,
 )
 
@@ -444,3 +445,86 @@ class AuditLogTests(BookingTestBase):
         self.assertEqual(row.operation, 'UPDATE')
         self.assertEqual(row.new_data['status'], 'maintenance')
         self.assertEqual(row.old_data['status'], 'available')
+
+
+class PricingTests(BookingTestBase):
+    """Стоимость считается сервером: тип номера, услуги, скидка."""
+
+    def setUp(self):
+        self.service_a = Service.objects.create(name='Завтрак', price=1000)
+        self.service_b = Service.objects.create(name='Трансфер', price=2000)
+
+    def _payload(self, nights=4):
+        start = timezone.make_aware(datetime(2027, 3, 1, 14, 0))
+        return {
+            'client': str(self.client_profile.id),
+            'room': str(self.room.id),
+            'check_in': start.isoformat(),
+            'check_out': (start + timedelta(days=nights)).isoformat(),
+            'services': [
+                {'service': str(self.service_a.id), 'quantity': 2},
+                {'service': str(self.service_b.id), 'quantity': 1},
+            ],
+        }
+
+    def test_discount_rule(self):
+        from .pricing import discount_percent
+
+        self.assertEqual(float(discount_percent(2, 0)), 0.0)
+        self.assertEqual(float(discount_percent(3, 0)), 5.0)
+        self.assertEqual(float(discount_percent(7, 0)), 10.0)
+        self.assertEqual(float(discount_percent(7, 500)), 15.0)
+        self.assertEqual(float(discount_percent(30, 2000)), 20.0)
+
+    def test_quote_returns_breakdown(self):
+        client = self.api_client_for(self.staff_user)
+        response = client.post(reverse('booking-quote'), self._payload(), format='json')
+
+        self.assertEqual(response.status_code, 200)
+        # 4 ночи × 5000 = 20000 проживание, услуги 1000×2 + 2000 = 4000
+        self.assertEqual(float(response.data['nights']), 4)
+        self.assertEqual(float(response.data['room_total']), 20000)
+        self.assertEqual(float(response.data['services_total']), 4000)
+        self.assertEqual(float(response.data['gross_amount']), 24000)
+        # 4 ночи дают 5 % на проживание: 1000; услуги без скидки
+        self.assertEqual(float(response.data['discount_percent']), 5)
+        self.assertEqual(float(response.data['discount_amount']), 1000)
+        self.assertEqual(float(response.data['total_amount']), 23000)
+
+    def test_quote_rejects_reversed_dates(self):
+        client = self.api_client_for(self.staff_user)
+        payload = self._payload()
+        payload['check_out'] = payload['check_in']
+        response = client.post(reverse('booking-quote'), payload, format='json')
+        self.assertEqual(response.status_code, 400)
+
+    def test_create_ignores_client_supplied_price(self):
+        """Клиент не может подменить стоимость: цена берётся из типа номера."""
+        client = self.api_client_for(self.staff_user)
+        payload = self._payload()
+        payload['total_amount'] = '1.00'
+        payload['rooms'] = [
+            {'room': str(self.room.id), 'price_at_booking': '1.00'}
+        ]
+
+        response = client.post(reverse('booking-list'), payload, format='json')
+
+        self.assertEqual(response.status_code, 201)
+        booking = Booking.objects.get(id=response.data['id'])
+        self.assertEqual(float(booking.total_amount), 23000)
+        self.assertEqual(float(booking.discount_percent), 5)
+        self.assertEqual(float(booking.discount_amount), 1000)
+
+        room_row = booking.booking_rooms.get()
+        self.assertEqual(float(room_row.price_at_booking), 5000)  # цена за ночь
+
+    def test_services_endpoint_returns_only_active(self):
+        Service.objects.create(name='Архивная услуга', price=100, is_active=False)
+        client = self.api_client_for(self.staff_user)
+
+        response = client.get(reverse('service-list'))
+
+        self.assertEqual(response.status_code, 200)
+        names = [item['name'] for item in response.data]
+        self.assertIn('Завтрак', names)
+        self.assertNotIn('Архивная услуга', names)

@@ -2,7 +2,7 @@
   <div class="booking-container">
     <div class="form-card">
       <h2>📝 Новое бронирование</h2>
-      
+
       <form @submit.prevent="submitBooking" class="booking-form">
         <!-- Даты -->
         <div class="form-row">
@@ -16,7 +16,7 @@
           </div>
         </div>
 
-        <!-- Выпадающие списки вместо UUID -->
+        <!-- Клиент и номер -->
         <div class="form-row">
           <div class="form-group">
             <label>Клиент</label>
@@ -39,42 +39,91 @@
                 № {{ room.room_number }} ({{ room.room_type_name }}) - {{ getStatusText(room.status) }}
               </option>
             </select>
+            <small v-if="selectedRoom" class="hint">
+              Тип: {{ selectedRoom.room_type_name }}
+            </small>
           </div>
         </div>
 
-        <!-- Кнопка проверки -->
+        <!-- Дополнительные услуги -->
+        <fieldset class="services">
+          <legend>Дополнительные услуги</legend>
+          <p v-if="!services.length" class="hint">Активных услуг нет.</p>
+          <div v-for="service in services" :key="service.id" class="service-row">
+            <label class="service-check">
+              <input
+                type="checkbox"
+                :checked="isSelected(service.id)"
+                @change="toggleService(service.id)"
+              />
+              <span>{{ service.name }}</span>
+              <span class="service-price">{{ formatPrice(service.price) }}</span>
+            </label>
+            <input
+              v-if="isSelected(service.id)"
+              v-model.number="selected[service.id]"
+              type="number"
+              min="1"
+              step="1"
+              class="service-qty"
+              @change="refreshQuote"
+            />
+          </div>
+        </fieldset>
+
+        <!-- Проверка доступности -->
         <div class="action-group">
-          <button 
-            type="button" 
-            class="btn-check" 
-            @click="checkAvailability" 
+          <button
+            type="button"
+            class="btn-check"
+            @click="checkAvailability"
             :disabled="checking || !checkIn || !checkOut || !roomId"
           >
             {{ checking ? 'Проверка...' : '🔍 Проверить доступность' }}
           </button>
         </div>
 
-        <!-- Обратная связь о доступности -->
         <div v-if="availability !== null" :class="['feedback-box', availability ? 'success' : 'error']">
           {{ availability ? '✅ Номер свободен на выбранные даты' : '❌ Номер уже занят на эти даты (овербукинг)' }}
         </div>
 
-        <!-- Цена -->
-        <div class="form-group">
-          <label>Стоимость бронирования (₽)</label>
-          <input v-model.number="price" type="number" step="0.01" min="0" required placeholder="Например: 5000" />
+        <!-- Расчёт стоимости -->
+        <div v-if="quote" class="quote-box">
+          <h3>Расчёт стоимости</h3>
+          <div class="quote-row">
+            <span>{{ quote.nights }} ноч. × {{ formatPrice(quote.room_price_per_night) }}</span>
+            <span>{{ formatPrice(quote.room_total) }}</span>
+          </div>
+          <div v-if="quote.services_total > 0" class="quote-row">
+            <span>Услуги</span>
+            <span>{{ formatPrice(quote.services_total) }}</span>
+          </div>
+          <div class="quote-row">
+            <span>Стоимость до скидки</span>
+            <span>{{ formatPrice(quote.gross_amount) }}</span>
+          </div>
+          <div v-if="quote.discount_amount > 0" class="quote-row discount">
+            <span>Скидка {{ quote.discount_percent }} %</span>
+            <span>−{{ formatPrice(quote.discount_amount) }}</span>
+          </div>
+          <div class="quote-row total">
+            <span>Итого</span>
+            <span>{{ formatPrice(quote.total_amount) }}</span>
+          </div>
         </div>
+        <p v-else class="hint">
+          Стоимость рассчитывается автоматически: цена типа номера × количество ночей,
+          услуги и скидка.
+        </p>
 
-        <!-- Кнопка отправки -->
-        <button 
-          type="submit" 
-          class="btn-submit" 
-          :disabled="availability === false || submitting"
+        <button
+          type="submit"
+          class="btn-submit"
+          :disabled="availability === false || submitting || !quote"
         >
           {{ submitting ? 'Создание...' : '✨ Подтвердить и создать бронь' }}
         </button>
 
-        <!-- Глобальная ошибка -->
         <div v-if="submitError" class="feedback-box error">
           {{ submitError }}
         </div>
@@ -95,34 +144,51 @@ const checkIn = ref('');
 const checkOut = ref('');
 const clientId = ref('');
 const roomId = ref('');
-const price = ref(0);
+
+// Выбранные услуги: { id: количество }
+const selected = ref({});
 
 // Состояния загрузки и обратной связи
 const clients = ref([]);
 const rooms = ref([]);
+const services = ref([]);
 const loadingData = ref(true);
 const availability = ref(null);
 const checking = ref(false);
 const submitting = ref(false);
 const submitError = ref('');
 const currentUser = ref(null);
+const quote = ref(null);
 
-// Клиент бронирует только от своего имени — выбор клиента блокируется.
+let quoteTimer = null;
+
 const clientLocked = computed(
   () => Boolean(currentUser.value) && currentUser.value.role !== 'staff'
 );
 
+const selectedRoom = computed(
+  () => rooms.value.find((room) => room.id === roomId.value) || null
+);
+
+const selectedServices = computed(() =>
+  Object.entries(selected.value)
+    .filter(([, qty]) => Number(qty) > 0)
+    .map(([id, qty]) => ({ service: id, quantity: Number(qty) }))
+);
+
 onMounted(async () => {
   try {
-    const [clientsData, roomsData, meResponse] = await Promise.all([
+    const [clientsData, roomsData, servicesData, meResponse] = await Promise.all([
       referenceApi.getClients(),
       referenceApi.getRooms(),
+      referenceApi.getServices(),
       userApi.getCurrentUser(),
     ]);
 
     currentUser.value = meResponse.data;
     clients.value = clientsData;
     rooms.value = roomsData.filter((room) => room.status === 'available');
+    services.value = servicesData;
 
     if (clientLocked.value) {
       clientId.value = meResponse.data.client_profile?.id ?? '';
@@ -135,10 +201,10 @@ onMounted(async () => {
   }
 });
 
-// Результат прошлой проверки относится к старым параметрам — сбрасываем его,
-// иначе плашка «номер свободен» вводит в заблуждение после смены дат.
+// Результат прошлой проверки относится к старым параметрам — сбрасываем его.
 watch([checkIn, checkOut, roomId], () => {
   availability.value = null;
+  refreshQuote();
 });
 
 function getStatusText(status) {
@@ -146,10 +212,58 @@ function getStatusText(status) {
   return map[status] || status;
 }
 
-// <input type="datetime-local"> отдаёт локальное время без смещения.
-// На сервер оно уходит в UTC, чтобы не смешиваться с часовым поясом отеля.
+function isSelected(id) {
+  return Object.prototype.hasOwnProperty.call(selected.value, id);
+}
+
+function toggleService(id) {
+  if (isSelected(id)) {
+    const next = { ...selected.value };
+    delete next[id];
+    selected.value = next;
+  } else {
+    selected.value = { ...selected.value, [id]: 1 };
+  }
+  refreshQuote();
+}
+
+// <input type="datetime-local"> отдаёт локальное время без смещения;
+// на сервер уходит UTC.
 function toIso(value) {
   return new Date(value).toISOString();
+}
+
+function formatPrice(amount) {
+  return new Intl.NumberFormat('ru-RU', {
+    style: 'currency',
+    currency: 'RUB',
+    minimumFractionDigits: 0,
+  }).format(Number(amount) || 0);
+}
+
+function refreshQuote() {
+  clearTimeout(quoteTimer);
+  if (!roomId.value || !checkIn.value || !checkOut.value) {
+    quote.value = null;
+    return;
+  }
+  quoteTimer = setTimeout(async () => {
+    try {
+      const { data } = await bookingsApi.quote({
+        client: clientId.value || null,
+        room: roomId.value,
+        check_in: toIso(checkIn.value),
+        check_out: toIso(checkOut.value),
+        services: selectedServices.value,
+      });
+      quote.value = data;
+    } catch (e) {
+      quote.value = null;
+      if (e.response?.status === 400) {
+        submitError.value = 'Проверьте корректность дат бронирования.';
+      }
+    }
+  }, 300);
 }
 
 async function checkAvailability() {
@@ -178,18 +292,18 @@ async function submitBooking() {
   submitting.value = true;
   submitError.value = '';
   try {
+    // Цену не передаём: сервер считает её сам по типу номера и услугам.
     await bookingsApi.create({
       client: clientId.value || undefined,
       check_in: toIso(checkIn.value),
       check_out: toIso(checkOut.value),
       status: 'pending',
-      total_amount: price.value,
-      rooms: [{ room: roomId.value, price_at_booking: price.value }],
+      rooms: [{ room: roomId.value }],
+      services: selectedServices.value,
     });
     router.push({ name: 'bookings' });
   } catch (e) {
     const data = e.response?.data;
-    // 409 приходит от уровня СУБД: номер заняли между проверкой и сохранением.
     submitError.value =
       data?.error ||
       data?.detail ||
@@ -270,10 +384,57 @@ input:disabled, select:disabled {
   cursor: not-allowed;
 }
 
+.services {
+  border: 1px solid #dcdfe6;
+  border-radius: 8px;
+  padding: 12px 16px 4px;
+  margin: 0;
+}
+
+.services legend {
+  padding: 0 6px;
+  font-weight: 600;
+  color: #34495e;
+  font-size: 0.9rem;
+}
+
+.service-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f2f5;
+}
+
+.service-row:last-child {
+  border-bottom: none;
+}
+
+.service-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 400;
+  color: #2c3e50;
+  cursor: pointer;
+  flex: 1;
+}
+
+.service-price {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.service-qty {
+  width: 72px;
+  padding: 6px 8px;
+}
+
 .action-group {
   display: flex;
   justify-content: center;
-  margin: 10px 0;
+  margin: 4px 0;
 }
 
 .btn-check {
@@ -311,6 +472,38 @@ input:disabled, select:disabled {
   border: 1px solid #fde2e2;
 }
 
+.quote-box {
+  background: #f7f9fc;
+  border: 1px solid #e4e8ef;
+  border-radius: 8px;
+  padding: 16px 20px;
+}
+
+.quote-box h3 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  color: #34495e;
+}
+
+.quote-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+  color: #2c3e50;
+}
+
+.quote-row.discount {
+  color: #67c23a;
+}
+
+.quote-row.total {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 2px solid #e4e8ef;
+  font-weight: 700;
+  font-size: 1.15rem;
+}
+
 .btn-submit {
   background-color: #409eff;
   color: white;
@@ -321,7 +514,6 @@ input:disabled, select:disabled {
   font-weight: 600;
   cursor: pointer;
   transition: background-color 0.2s;
-  margin-top: 10px;
 }
 
 .btn-submit:hover:not(:disabled) {

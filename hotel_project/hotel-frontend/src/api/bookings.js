@@ -23,6 +23,9 @@ export const bookingsApi = {
       params: { check_in: checkIn, check_out: checkOut, room_id: roomId },
     });
   },
+  quote(payload) {
+    return apiClient.post('/bookings/quote/', payload);
+  },
 };
 
 export const referenceApi = {
@@ -32,6 +35,10 @@ export const referenceApi = {
   },
   async getRooms() {
     const { data } = await apiClient.get('/rooms/');
+    return unwrapList(data);
+  },
+  async getServices() {
+    const { data } = await apiClient.get('/services/');
     return unwrapList(data);
   },
 };

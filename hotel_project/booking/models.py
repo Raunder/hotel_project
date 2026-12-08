@@ -127,6 +127,12 @@ class Booking(models.Model):
     check_in = models.DateTimeField(verbose_name="Дата заезда")
     check_out = models.DateTimeField(verbose_name="Дата выезда")
     total_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, verbose_name="Итоговая сумма")
+    discount_percent = models.DecimalField(
+        max_digits=5, decimal_places=2, default=0, verbose_name="Скидка, %"
+    )
+    discount_amount = models.DecimalField(
+        max_digits=12, decimal_places=2, default=0, verbose_name="Сумма скидки"
+    )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='draft', verbose_name="Статус")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Дата создания")
 
@@ -170,7 +176,10 @@ class BookingRoom(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='booking_rooms')
     room = models.ForeignKey('Room', on_delete=models.RESTRICT)
-    price_at_booking = models.DecimalField(max_digits=10, decimal_places=2)
+    price_at_booking = models.DecimalField(
+        max_digits=10, decimal_places=2,
+        verbose_name="Цена за ночь на момент бронирования"
+    )
 
     class Meta:
         db_table = 'booking_rooms'

@@ -9,13 +9,16 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Booking, Client, Room, Staff
+from .models import Booking, Client, Room, Service, Staff
 from .permissions import IsStaffOrOwner
+from .pricing import build_breakdown
 from .serializers import (
     BookingCreateSerializer,
     BookingSerializer,
     ClientSimpleSerializer,
+    QuoteSerializer,
     RoomSimpleSerializer,
+    ServiceSerializer,
 )
 
 # Статусы, при которых бронь занимает номер. Должны совпадать с условиями
@@ -131,6 +134,34 @@ class BookingViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
+    @action(detail=False, methods=['post'], url_path='quote')
+    def quote(self, request):
+        """POST /api/bookings/quote/ — предварительный расчёт стоимости.
+
+        Клиент присылает номер, даты и услуги; сервер возвращает разбивку:
+        стоимость проживания, услуги, процент и сумму скидки, итог.
+        Цены берутся из базы, поэтому подменить их из интерфейса нельзя.
+        """
+        serializer = QuoteSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        services = [
+            (item['service'], item.get('quantity', 1))
+            for item in (data.get('services') or [])
+        ]
+
+        client = data.get('client')
+        if client is None and not request.user.is_staff:
+            client = getattr(request.user, 'client_profile', None)
+
+        breakdown = build_breakdown(
+            data['check_in'], data['check_out'], [data['room']], services, client
+        )
+        breakdown.pop('rooms', None)
+        breakdown.pop('services', None)
+        return Response(breakdown)
+
     def create(self, request, *args, **kwargs):
         """Создание брони с преобразованием нарушения целостности в 409 Conflict."""
         serializer = self.get_serializer(data=request.data)
@@ -183,6 +214,15 @@ class RoomViewSet(viewsets.ReadOnlyModelViewSet):
 
     queryset = Room.objects.select_related('room_type').all()
     serializer_class = RoomSimpleSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None
+
+
+class ServiceViewSet(viewsets.ReadOnlyModelViewSet):
+    """Справочник активных услуг для формы бронирования."""
+
+    queryset = Service.objects.filter(is_active=True).order_by('name')
+    serializer_class = ServiceSerializer
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = None
 
