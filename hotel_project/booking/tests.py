@@ -447,6 +447,106 @@ class AuditLogTests(BookingTestBase):
         self.assertEqual(row.old_data['status'], 'available')
 
 
+class StatusTransitionTests(BookingTestBase):
+    """Конечный автомат статусов: права и допустимые переходы."""
+
+    def _booking(self, status, offset_days):
+        start = self.end + timedelta(days=offset_days)
+        booking = Booking.objects.create(
+            client=self.client_profile,
+            check_in=start,
+            check_out=start + timedelta(days=2),
+            status=status,
+            total_amount=1000,
+        )
+        BookingRoom.objects.create(
+            booking=booking, room=self.room, price_at_booking=5000
+        )
+        return booking
+
+    def test_staff_confirms_pending(self):
+        booking = self._booking('pending', 100)
+        client = self.api_client_for(self.staff_user)
+
+        response = client.post(f'/api/bookings/{booking.id}/confirm/')
+
+        self.assertEqual(response.status_code, 200)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, 'confirmed')
+
+    def test_client_cannot_confirm_own_booking(self):
+        booking = self._booking('pending', 110)
+        client = self.api_client_for(self.client_user)
+
+        response = client.post(f'/api/bookings/{booking.id}/confirm/')
+
+        self.assertEqual(response.status_code, 403)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, 'pending')
+
+    def test_client_cancels_only_pending(self):
+        pending = self._booking('pending', 120)
+        confirmed = self._booking('confirmed', 130)
+        client = self.api_client_for(self.client_user)
+
+        ok = client.post(f'/api/bookings/{pending.id}/cancel/')
+        denied = client.post(f'/api/bookings/{confirmed.id}/cancel/')
+
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(denied.status_code, 409)
+        pending.refresh_from_db()
+        confirmed.refresh_from_db()
+        self.assertEqual(pending.status, 'cancelled')
+        self.assertEqual(confirmed.status, 'confirmed')
+
+    def test_staff_cancels_completed_booking(self):
+        booking = self._booking('completed', 140)
+        client = self.api_client_for(self.staff_user)
+
+        response = client.post(f'/api/bookings/{booking.id}/cancel/')
+
+        self.assertEqual(response.status_code, 200)
+        booking.refresh_from_db()
+        self.assertEqual(booking.status, 'cancelled')
+
+    def test_complete_requires_confirmed(self):
+        confirmed = self._booking('confirmed', 150)
+        pending = self._booking('pending', 160)
+        client = self.api_client_for(self.staff_user)
+
+        ok = client.post(f'/api/bookings/{confirmed.id}/complete/')
+        denied = client.post(f'/api/bookings/{pending.id}/complete/')
+
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(denied.status_code, 409)
+
+    def test_patch_is_closed(self):
+        booking = self._booking('pending', 170)
+        client = self.api_client_for(self.staff_user)
+        before = booking.total_amount
+
+        response = client.patch(
+            f'/api/bookings/{booking.id}/', {'total_amount': '1.00'}, format='json'
+        )
+
+        self.assertEqual(response.status_code, 405)
+        booking.refresh_from_db()
+        self.assertEqual(booking.total_amount, before)
+
+    def test_transition_is_audited(self):
+        booking = self._booking('pending', 180)
+        AuditLog.objects.all().delete()
+        client = self.api_client_for(self.staff_user)
+
+        client.post(f'/api/bookings/{booking.id}/confirm/')
+
+        row = AuditLog.objects.filter(
+            table_name='bookings', record_id=str(booking.id)
+        ).latest('id')
+        self.assertEqual(row.old_data['status'], 'pending')
+        self.assertEqual(row.new_data['status'], 'confirmed')
+
+
 class PricingTests(BookingTestBase):
     """Стоимость считается сервером: тип номера, услуги, скидка."""
 

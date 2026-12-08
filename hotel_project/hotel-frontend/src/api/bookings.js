@@ -26,6 +26,15 @@ export const bookingsApi = {
   quote(payload) {
     return apiClient.post('/bookings/quote/', payload);
   },
+  confirm(id) {
+    return apiClient.post(`/bookings/${id}/confirm/`);
+  },
+  cancel(id) {
+    return apiClient.post(`/bookings/${id}/cancel/`);
+  },
+  complete(id) {
+    return apiClient.post(`/bookings/${id}/complete/`);
+  },
 };
 
 export const referenceApi = {

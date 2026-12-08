@@ -28,6 +28,37 @@
         </span>
       </div>
 
+      <!-- Управление статусом -->
+      <div v-if="hasActions" class="detail-toolbar">
+        <button
+          v-if="canConfirm"
+          class="btn-action confirm"
+          :disabled="acting"
+          @click="act('confirm')"
+        >
+          ✅ Подтвердить
+        </button>
+        <button
+          v-if="canComplete"
+          class="btn-action complete"
+          :disabled="acting"
+          @click="act('complete')"
+        >
+          🏁 Завершить
+        </button>
+        <button
+          v-if="canCancel"
+          class="btn-action cancel"
+          :disabled="acting"
+          @click="act('cancel')"
+        >
+          ✖ Отменить
+        </button>
+        <span v-if="actionMessage" class="action-message">{{ actionMessage }}</span>
+      </div>
+
+      <div v-if="actionError" class="action-error">{{ actionError }}</div>
+
       <div class="detail-card-body">
         <!-- Основная информация -->
         <div class="detail-section">
@@ -44,6 +75,13 @@
             <div class="detail-item">
               <span class="detail-label">Дата создания</span>
               <span class="detail-value">{{ formatDate(booking.created_at) }}</span>
+            </div>
+            <div class="detail-item">
+              <span class="detail-label">Скидка</span>
+              <span class="detail-value">
+                {{ Number(booking.discount_percent) }} %
+                ({{ formatPrice(booking.discount_amount) }})
+              </span>
             </div>
             <div class="detail-item">
               <span class="detail-label">Итоговая сумма</span>
@@ -80,7 +118,7 @@
                 <span class="room-number">№ {{ roomItem.room.room_number }}</span>
                 <span class="room-type">{{ roomItem.room.room_type_name }} (Этаж {{ roomItem.room.floor }})</span>
               </div>
-              <span class="room-price">{{ formatPrice(roomItem.price_at_booking) }}</span>
+              <span class="room-price">{{ formatPrice(roomItem.price_at_booking) }} / ночь</span>
             </div>
           </div>
           <div v-else class="no-profile">
@@ -107,16 +145,37 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { bookingsApi } from '@/api/bookings';
+import { bookingsApi, userApi } from '@/api/bookings';
 
 const route = useRoute();
 const router = useRouter();
 
 const booking = ref(null);
+const currentUser = ref(null);
 const loading = ref(true);
 const error = ref('');
+const acting = ref(false);
+const actionMessage = ref('');
+const actionError = ref('');
+
+const isStaff = computed(() => currentUser.value?.role === 'staff');
+
+const canConfirm = computed(
+  () => isStaff.value && ['draft', 'pending'].includes(booking.value?.status)
+);
+const canComplete = computed(
+  () => isStaff.value && booking.value?.status === 'confirmed'
+);
+const canCancel = computed(() => {
+  if (!booking.value || booking.value.status === 'cancelled') return false;
+  // Сотрудник отменяет в любом состоянии, клиент — только «ожидает».
+  return isStaff.value || booking.value.status === 'pending';
+});
+const hasActions = computed(
+  () => canConfirm.value || canComplete.value || canCancel.value
+);
 
 function goBack() {
   router.push({ name: 'bookings' });
@@ -138,7 +197,7 @@ function formatPrice(amount) {
     style: 'currency',
     currency: 'RUB',
     minimumFractionDigits: 0
-  }).format(amount);
+  }).format(Number(amount) || 0);
 }
 
 function getStatusText(status) {
@@ -157,14 +216,44 @@ function calculateNights() {
   const start = new Date(booking.value.check_in);
   const end = new Date(booking.value.check_out);
   const diffTime = Math.abs(end - start);
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  return diffDays;
+  return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+}
+
+async function loadBooking() {
+  const { data } = await bookingsApi.getById(route.params.id);
+  booking.value = data;
+}
+
+async function act(kind) {
+  const labels = { confirm: 'подтвердить', complete: 'завершить', cancel: 'отменить' };
+  if (!window.confirm(`Действительно ${labels[kind]} бронирование?`)) return;
+
+  acting.value = true;
+  actionMessage.value = '';
+  actionError.value = '';
+  try {
+    await bookingsApi[kind](booking.value.id);
+    await loadBooking();
+    actionMessage.value = `Статус изменён: ${getStatusText(booking.value.status)}`;
+  } catch (e) {
+    const data = e.response?.data;
+    actionError.value =
+      data?.error ||
+      data?.detail ||
+      'Не удалось изменить статус бронирования.';
+  } finally {
+    acting.value = false;
+  }
 }
 
 onMounted(async () => {
   try {
-    const { data } = await bookingsApi.getById(route.params.id);
-    booking.value = data;
+    const [bookingResponse, meResponse] = await Promise.all([
+      bookingsApi.getById(route.params.id),
+      userApi.getCurrentUser(),
+    ]);
+    booking.value = bookingResponse.data;
+    currentUser.value = meResponse.data;
   } catch (e) {
     error.value = 'Не удалось загрузить данные бронирования';
     console.error(e);
@@ -175,3 +264,62 @@ onMounted(async () => {
 </script>
 
 <style src="@/assets/styles/components/booking-detail.css"></style>
+
+<style scoped>
+.detail-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
+  background: #f8f9fb;
+  border-bottom: 1px solid var(--color-border);
+  flex-wrap: wrap;
+}
+
+.btn-action {
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 10px 18px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.btn-action:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.btn-action:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-action.confirm {
+  background: #67c23a;
+  color: #fff;
+}
+
+.btn-action.complete {
+  background: #409eff;
+  color: #fff;
+}
+
+.btn-action.cancel {
+  background: #f56c6c;
+  color: #fff;
+}
+
+.action-message {
+  color: #67c23a;
+  font-weight: 600;
+}
+
+.action-error {
+  margin: 16px 24px 0;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background: #fef0f0;
+  color: var(--color-danger);
+  border: 1px solid #fde2e2;
+}
+</style>

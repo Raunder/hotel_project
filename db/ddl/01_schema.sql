@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict tBU8Kgzo6JnYX9NusgDW4ABHurawHQBh3ydiQmK9yjmwOGay7GaeBVFcJos0AKm
+\restrict 1c2VUPbcopT58WWrybXmWtim6A3idqO9J75KmB0l8Be8jpMqWYBeqM3Gydyf00z
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -230,6 +230,26 @@ $$;
 
 
 --
+-- Name: fn_transition_allowed(character varying, character varying, boolean); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fn_transition_allowed(p_from character varying, p_to character varying, p_is_staff boolean) RETURNS boolean
+    LANGUAGE sql IMMUTABLE
+    AS $$
+    select case
+        when p_from = p_to then true
+        when p_to = 'cancelled' then
+            coalesce(p_is_staff, false) or p_from = 'pending'
+        when p_to = 'confirmed' then
+            coalesce(p_is_staff, false) and p_from in ('draft', 'pending')
+        when p_to = 'completed' then
+            coalesce(p_is_staff, false) and p_from = 'confirmed'
+        else false
+    end;
+$$;
+
+
+--
 -- Name: prevent_overbooking(); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -337,16 +357,16 @@ $$;
 
 
 --
--- Name: sp_cancel_booking(uuid); Type: PROCEDURE; Schema: public; Owner: -
+-- Name: sp_change_booking_status(uuid, character varying, boolean); Type: PROCEDURE; Schema: public; Owner: -
 --
 
-CREATE PROCEDURE public.sp_cancel_booking(IN p_booking_id uuid)
+CREATE PROCEDURE public.sp_change_booking_status(IN p_booking_id uuid, IN p_to character varying, IN p_is_staff boolean)
     LANGUAGE plpgsql
     AS $$
 declare
-    v_status varchar(20);
+    v_from varchar(20);
 begin
-    select status into v_status
+    select status into v_from
       from bookings
      where id = p_booking_id
        for update;
@@ -356,47 +376,16 @@ begin
             using errcode = 'P0002';
     end if;
 
-    if v_status = 'completed' then
-        raise exception 'booking % is already completed', p_booking_id
-            using errcode = 'P0001';
-    end if;
-
-    if v_status = 'cancelled' then
+    if v_from = p_to then
         return;
     end if;
 
-    update bookings set status = 'cancelled' where id = p_booking_id;
-end;
-$$;
-
-
---
--- Name: sp_confirm_booking(uuid); Type: PROCEDURE; Schema: public; Owner: -
---
-
-CREATE PROCEDURE public.sp_confirm_booking(IN p_booking_id uuid)
-    LANGUAGE plpgsql
-    AS $$
-declare
-    v_status varchar(20);
-begin
-    select status into v_status
-      from bookings
-     where id = p_booking_id
-       for update;
-
-    if not found then
-        raise exception 'booking % not found', p_booking_id
-            using errcode = 'P0002';
-    end if;
-
-    if v_status not in ('draft', 'pending') then
-        raise exception 'booking % cannot be confirmed from status %',
-            p_booking_id, v_status
+    if not fn_transition_allowed(v_from, p_to, p_is_staff) then
+        raise exception 'transition % -> % is not allowed', v_from, p_to
             using errcode = 'P0001';
     end if;
 
-    update bookings set status = 'confirmed' where id = p_booking_id;
+    update bookings set status = p_to where id = p_booking_id;
 end;
 $$;
 
@@ -1683,5 +1672,5 @@ ALTER TABLE ONLY public.users_user_permissions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict tBU8Kgzo6JnYX9NusgDW4ABHurawHQBh3ydiQmK9yjmwOGay7GaeBVFcJos0AKm
+\unrestrict 1c2VUPbcopT58WWrybXmWtim6A3idqO9J75KmB0l8Be8jpMqWYBeqM3Gydyf00z
 

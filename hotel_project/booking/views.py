@@ -1,4 +1,4 @@
-from django.db import IntegrityError, transaction
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
@@ -30,6 +30,11 @@ class BookingViewSet(viewsets.ModelViewSet):
     """ViewSet для управления бронированиями с фильтрацией и пагинацией."""
 
     permission_classes = [permissions.IsAuthenticated, IsStaffOrOwner]
+
+    # Изменение данных — только через явные действия (confirm/cancel/complete)
+    # и создание. PATCH/PUT/DELETE закрыты: иначе можно подменить сумму
+    # или статус в обход правил.
+    http_method_names = ['get', 'post', 'head', 'options']
 
     queryset = Booking.objects.all().select_related(
         'client__user', 'staff__user'
@@ -161,6 +166,63 @@ class BookingViewSet(viewsets.ModelViewSet):
         breakdown.pop('rooms', None)
         breakdown.pop('services', None)
         return Response(breakdown)
+
+    def _change_status(self, request, new_status):
+        """Переводит бронь в новый статус через процедуру БД.
+
+        Правило переходов живёт в функции fn_transition_allowed, поэтому
+        обойти его через API, админку или прямой вызов процедуры нельзя.
+        """
+        booking = self.get_object()
+        try:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute(
+                        'call sp_change_booking_status(%s, %s, %s)',
+                        [booking.id, new_status, request.user.is_staff],
+                    )
+        except DatabaseError as exc:
+            message = str(exc).strip().splitlines()[0]
+            return Response(
+                {'error': message},
+                status=status.HTTP_409_CONFLICT,
+            )
+
+        booking.refresh_from_db()
+        return Response(
+            BookingSerializer(booking, context=self.get_serializer_context()).data
+        )
+
+    @action(detail=True, methods=['post'], url_path='confirm')
+    def confirm(self, request, pk=None):
+        """Подтверждение брони. Доступно только сотруднику."""
+        if not request.user.is_staff:
+            return Response(
+                {'error': 'Подтверждать бронь может только сотрудник.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return self._change_status(request, 'confirmed')
+
+    @action(detail=True, methods=['post'], url_path='cancel')
+    def cancel(self, request, pk=None):
+        """Отмена. Сотрудник — в любом статусе, клиент — только «ожидает»."""
+        booking = self.get_object()
+        if not request.user.is_staff and booking.status != 'pending':
+            return Response(
+                {'error': 'Клиент может отменить только бронь в статусе «ожидает».'},
+                status=status.HTTP_409_CONFLICT,
+            )
+        return self._change_status(request, 'cancelled')
+
+    @action(detail=True, methods=['post'], url_path='complete')
+    def complete(self, request, pk=None):
+        """Завершение проживания. Доступно только сотруднику."""
+        if not request.user.is_staff:
+            return Response(
+                {'error': 'Завершать бронь может только сотрудник.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+        return self._change_status(request, 'completed')
 
     def create(self, request, *args, **kwargs):
         """Создание брони с преобразованием нарушения целостности в 409 Conflict."""

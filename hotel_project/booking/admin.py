@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
+from django.db import DatabaseError, connection, transaction
 from .models import (
     User, Client, Staff, RoomType, Room, 
     Service, Booking, BookingRoom, BookingService,
@@ -118,7 +119,40 @@ class BookingAdmin(admin.ModelAdmin):
     list_filter = ('status', 'check_in', 'check_out')
     search_fields = ('client__user__username', 'id')
     date_hierarchy = 'check_in'
-    readonly_fields = ('id', 'created_at', 'discount_percent', 'discount_amount', 'total_amount')
+    readonly_fields = ('id', 'created_at', 'status', 'discount_percent',
+                       'discount_amount', 'total_amount')
+    actions = ['confirm_selected', 'cancel_selected', 'complete_selected']
+
+    def _apply_status(self, request, queryset, target):
+        """Меняет статус через процедуру БД, чтобы не обойти правило переходов."""
+        changed = rejected = 0
+        for booking in queryset:
+            try:
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(
+                            'call sp_change_booking_status(%s, %s, %s)',
+                            [booking.id, target, True],
+                        )
+                changed += 1
+            except DatabaseError:
+                rejected += 1
+        self.message_user(
+            request,
+            f'Статус изменён у {changed}; отклонено переходов: {rejected}.',
+        )
+
+    @admin.action(description='Подтвердить выбранные брони')
+    def confirm_selected(self, request, queryset):
+        self._apply_status(request, queryset, 'confirmed')
+
+    @admin.action(description='Отменить выбранные брони')
+    def cancel_selected(self, request, queryset):
+        self._apply_status(request, queryset, 'cancelled')
+
+    @admin.action(description='Завершить выбранные брони')
+    def complete_selected(self, request, queryset):
+        self._apply_status(request, queryset, 'completed')
 
     inlines = [BookingRoomInline, BookingServiceInline]
 
