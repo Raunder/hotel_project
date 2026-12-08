@@ -4,7 +4,7 @@
 `tools/gen_data_dictionary.py` (данные `information_schema` и `pg_constraint`),
 поэтому он всегда соответствует фактической базе.
 
-Таблиц: **22**, всего столбцов: **158**.
+Таблиц: **22**, всего столбцов: **163**.
 
 ## `amenities`
 
@@ -83,6 +83,8 @@
 | `created_at` | timestamptz | нет | — |  |
 | `client_id` | uuid | нет | — | FK → clients |
 | `staff_id` | uuid | да | — | FK → staff |
+| `discount_percent` | numeric(5,2) | нет | — |  |
+| `discount_amount` | numeric(12,2) | нет | — |  |
 
 ## `clients`
 

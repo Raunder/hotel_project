@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict Nb1Nm06ndbeL8guv7e2SaalgcJexI3aP7IAoO4Vh59YbKOf2atg2o3ELCJcpJdJ
+\restrict tBU8Kgzo6JnYX9NusgDW4ABHurawHQBh3ydiQmK9yjmwOGay7GaeBVFcJos0AKm
 
 -- Dumped from database version 18.6
 -- Dumped by pg_dump version 18.6
@@ -65,25 +65,90 @@ $$;
 
 
 --
+-- Name: fn_booking_gross(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fn_booking_gross(p_booking_id uuid) RETURNS numeric
+    LANGUAGE sql STABLE
+    AS $$
+    select fn_booking_room_total(p_booking_id) + fn_booking_services_total(p_booking_id);
+$$;
+
+
+--
+-- Name: fn_booking_room_total(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fn_booking_room_total(p_booking_id uuid) RETURNS numeric
+    LANGUAGE sql STABLE
+    AS $$
+    with nights as (
+        select greatest((b.check_out::date - b.check_in::date), 0) as n
+          from bookings b
+         where b.id = p_booking_id
+    )
+    select coalesce((
+               select sum(br.price_at_booking)
+                 from booking_rooms br
+                where br.booking_id = p_booking_id
+           ), 0) * (select n from nights);
+$$;
+
+
+--
+-- Name: fn_booking_services_total(uuid); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fn_booking_services_total(p_booking_id uuid) RETURNS numeric
+    LANGUAGE sql STABLE
+    AS $$
+    select coalesce((
+        select sum(s.price * bs.quantity)
+          from booking_services bs
+          join services s on s.id = bs.service_id
+         where bs.booking_id = p_booking_id
+    ), 0);
+$$;
+
+
+--
 -- Name: fn_booking_total(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
 CREATE FUNCTION public.fn_booking_total(p_booking_id uuid) RETURNS numeric
     LANGUAGE sql STABLE
     AS $$
-    select
-        coalesce((
-            select sum(br.price_at_booking)
-              from booking_rooms br
-             where br.booking_id = p_booking_id
-        ), 0)
-        +
-        coalesce((
-            select sum(s.price * bs.quantity)
-              from booking_services bs
-              join services s on s.id = bs.service_id
-             where bs.booking_id = p_booking_id
-        ), 0);
+    with info as (
+        select (b.check_out::date - b.check_in::date) as nights,
+               coalesce(c.loyalty_points, 0)          as points
+          from bookings b
+          left join clients c on c.id = b.client_id
+         where b.id = p_booking_id
+    )
+    select round(
+               fn_booking_room_total(p_booking_id)
+                   * (1 - fn_discount_percent(info.nights, info.points) / 100.0)
+               + fn_booking_services_total(p_booking_id),
+               2
+           )
+      from info;
+$$;
+
+
+--
+-- Name: fn_discount_percent(integer, integer); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.fn_discount_percent(p_nights integer, p_loyalty_points integer) RETURNS numeric
+    LANGUAGE sql IMMUTABLE
+    AS $$
+    select least(
+        20.0,
+        (case when coalesce(p_nights, 0) >= 7 then 10.0
+              when coalesce(p_nights, 0) >= 3 then 5.0
+              else 0.0 end)
+        + least(10.0, floor(coalesce(p_loyalty_points, 0) / 100.0))
+    );
 $$;
 
 
@@ -496,6 +561,8 @@ CREATE TABLE public.bookings (
     created_at timestamp with time zone NOT NULL,
     client_id uuid NOT NULL,
     staff_id uuid,
+    discount_percent numeric(5,2) NOT NULL,
+    discount_amount numeric(12,2) NOT NULL,
     CONSTRAINT valid_booking_dates CHECK ((check_out > check_in))
 );
 
@@ -795,18 +862,21 @@ CREATE VIEW public.v_booking_details AS
     b.check_in,
     b.check_out,
     ((b.check_out)::date - (b.check_in)::date) AS nights,
+    public.fn_booking_gross(b.id) AS gross_amount,
+    b.discount_percent,
+    b.discount_amount,
     b.total_amount,
+    public.fn_booking_total(b.id) AS calculated_total,
     u.username AS client_name,
     c.phone AS client_phone,
     count(DISTINCT br.room_id) AS rooms_count,
-    count(DISTINCT bs.service_id) AS services_count,
-    public.fn_booking_total(b.id) AS calculated_total
+    count(DISTINCT bs.service_id) AS services_count
    FROM ((((public.bookings b
      JOIN public.clients c ON ((c.id = b.client_id)))
      JOIN public.users u ON ((u.id = c.user_id)))
      LEFT JOIN public.booking_rooms br ON ((br.booking_id = b.id)))
      LEFT JOIN public.booking_services bs ON ((bs.booking_id = b.id)))
-  GROUP BY b.id, b.status, b.check_in, b.check_out, b.total_amount, u.username, c.phone;
+  GROUP BY b.id, b.status, b.check_in, b.check_out, b.discount_percent, b.discount_amount, b.total_amount, u.username, c.phone;
 
 
 --
@@ -1613,5 +1683,5 @@ ALTER TABLE ONLY public.users_user_permissions
 -- PostgreSQL database dump complete
 --
 
-\unrestrict Nb1Nm06ndbeL8guv7e2SaalgcJexI3aP7IAoO4Vh59YbKOf2atg2o3ELCJcpJdJ
+\unrestrict tBU8Kgzo6JnYX9NusgDW4ABHurawHQBh3ydiQmK9yjmwOGay7GaeBVFcJos0AKm
 
