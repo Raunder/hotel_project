@@ -29,3 +29,4 @@ db/backup/dumps/
 *.log
 .DS_Store
 Thumbs.db
+~$*
