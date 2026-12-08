@@ -1,0 +1,46 @@
+// Диаграмма потоков данных (DFD, нотация Гейна–Сарсона).
+// Обозначения: квадрат — внешняя сущность, скруглённый блок — процесс,
+// прямоугольник с идентификатором D — хранилище данных,
+// стрелки — потоки данных с подписями.
+digraph DFD {
+    graph [rankdir=LR, splines=true, nodesep=0.45, ranksep=0.9,
+           bgcolor="white", fontname="Times New Roman"];
+    node  [fontname="Times New Roman", fontsize=10];
+    edge  [color="#445566", fontname="Times New Roman", fontsize=9];
+
+    // ---------- Внешние сущности ----------
+    client   [shape=box, style="filled", fillcolor="#e8f0fb", label="Клиент"];
+    staff    [shape=box, style="filled", fillcolor="#e8f0fb", label="Сотрудник\nресепшена"];
+    admin    [shape=box, style="filled", fillcolor="#e8f0fb", label="Администратор"];
+
+    // ---------- Процессы ----------
+    p1 [shape=box, style="rounded,filled", fillcolor="#fdf3e3", label="P1\nПроверка\nдоступности"];
+    p2 [shape=box, style="rounded,filled", fillcolor="#fdf3e3", label="P2\nОформление\nброни"];
+    p3 [shape=box, style="rounded,filled", fillcolor="#fdf3e3", label="P3\nИзменение\nстатуса"];
+    p4 [shape=box, style="rounded,filled", fillcolor="#fdf3e3", label="P4\nОтчётность"];
+
+    // ---------- Хранилища данных ----------
+    d1 [shape=box, style="filled", fillcolor="#eef7ee", label="D1  bookings\nброни и связи"];
+    d2 [shape=box, style="filled", fillcolor="#eef7ee", label="D2  rooms,\nсправочники"];
+    d3 [shape=box, style="filled", fillcolor="#eef7ee", label="D3  audit_log\nжурнал изменений"];
+
+    // ---------- Потоки ----------
+    client -> p1 [label="даты, номер"];
+    p1 -> client [label="номер свободен / занят"];
+    p1 -> d2    [label="состояние номера"];
+    p1 -> d1    [label="активные брони"];
+
+    staff -> p2 [label="данные брони"];
+    p2 -> d1    [label="новая бронь"];
+    d1 -> p2    [label="проверка пересечений"];
+    p2 -> staff [label="409 / подтверждение"];
+
+    staff -> p3 [label="команда смены статуса"];
+    p3 -> d1    [label="новый статус"];
+    d1 -> d3    [label="изменение строки\n(триггер)"];
+
+    admin -> p4 [label="период отчёта"];
+    d1 -> p4    [label="брони, суммы"];
+    d3 -> p4    [label="история изменений"];
+    p4 -> admin [label="загрузка, выручка,\nADR, RevPAR"];
+}

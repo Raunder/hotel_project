@@ -1,0 +1,30 @@
+// UML-диаграмма классов: слой API, сериализаторы, модели, права.
+// Обозначения: блок из трёх секций (имя, атрибуты, методы);
+// сплошная линия — ассоциация, пунктир со стрелкой — зависимость.
+digraph UML {
+    graph [rankdir=TB, splines=polyline, nodesep=0.5, ranksep=0.8,
+           bgcolor="white", fontname="Times New Roman"];
+    node  [shape=record, fontname="Times New Roman", fontsize=10,
+           style="filled", fillcolor="#fbf7ef", color="#556677"];
+    edge  [color="#556677", fontname="Times New Roman", fontsize=9];
+
+    viewset [label="{BookingViewSet|— queryset : QuerySet\l— filterset_fields\l|+ list()\l+ create()\l+ get_queryset()\l+ check_availability()\l}"];
+    serializer [label="{BookingCreateSerializer|— rooms : list\l— services : list\l|+ validate()\l+ create()\l}"];
+    read_serializer [label="{BookingSerializer|— booking_rooms\l— client_name\l|+ to_representation()\l}"];
+    permissions [label="{IsStaffOrOwner|— message : str\l|+ has_permission()\l+ has_object_permission()\l}"];
+
+    booking [label="{Booking|— id : UUID\l— check_in : datetime\l— check_out : datetime\l— status : str\l— total_amount : Decimal\l|+ __str__()\l}"];
+    client [label="{Client|— id : UUID\l— phone : str\l— loyalty_points : int\l|+ __str__()\l}"];
+    room [label="{Room|— id : UUID\l— room_number : str\l— status : str\l|+ __str__()\l}"];
+    audit [label="{AuditLog|— table_name : str\l— operation : str\l— old_data : jsonb\l— new_data : jsonb\l|+ __str__()\l}"];
+
+    // Ассоциации и зависимости
+    viewset -> serializer [arrowhead=vee, label="создаёт"];
+    viewset -> read_serializer [arrowhead=vee, label="читает"];
+    viewset -> permissions [style=dashed, arrowhead=vee, label="проверяет права"];
+    viewset -> booking [arrowhead=vee, label="управляет"];
+    serializer -> booking [arrowhead=vee, label="сохраняет"];
+    booking -> client [arrowhead=vee, label="многие к одному"];
+    booking -> room [arrowhead=vee, label="M:N через связь"];
+    booking -> audit [style=dashed, arrowhead=vee, label="изменение фиксируется триггером"];
+}

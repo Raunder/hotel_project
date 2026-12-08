@@ -314,6 +314,22 @@ class Doc:
             run = paragraph.add_run(line if line else ' ')
             set_run_font(run, name=CODE_FONT, size=CODE_SIZE)
 
+    def picture(self, path, caption, width_cm=16.0):
+        """Вставляет рисунок по центру с подписью под ним (по ГОСТ)."""
+        paragraph = self.document.add_paragraph()
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        paragraph.paragraph_format.first_line_indent = Cm(0)
+        paragraph.paragraph_format.space_before = Pt(6)
+        paragraph.paragraph_format.space_after = Pt(4)
+        paragraph.add_run().add_picture(str(path), width=Cm(width_cm))
+
+        caption_paragraph = self.document.add_paragraph()
+        caption_paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        caption_paragraph.paragraph_format.first_line_indent = Cm(0)
+        caption_paragraph.paragraph_format.space_after = Pt(12)
+        run = caption_paragraph.add_run(caption)
+        set_run_font(run, size=Pt(12))
+
     def caption(self, text):
         paragraph = self.document.add_paragraph()
         pf = paragraph.paragraph_format

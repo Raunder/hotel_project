@@ -1,0 +1,86 @@
+// ER-модель в нотации Чена.
+// Обозначения: прямоугольник — сущность, овал — атрибут, ромб — связь,
+// ключевой атрибут выделен полужирным (подчёркивание Graphviz не поддерживает),
+// числа на линиях — кардинальность. Показана часть схемы: полная модель
+// из 12 сущностей с атрибутами на одной диаграмме Чена нечитаема.
+graph Chen {
+    graph [rankdir=LR, splines=true, nodesep=0.25, ranksep=0.7,
+           bgcolor="white", fontname="Times New Roman"];
+    node  [fontname="Times New Roman", fontsize=11];
+    edge  [fontname="Times New Roman", fontsize=10, color="#444444"];
+
+    // ---------- Сущности ----------
+    KLIENT [shape=box, style="filled", fillcolor="#e8f0fb", label="КЛИЕНТ"];
+    BRON   [shape=box, style="filled", fillcolor="#e8f0fb", label="БРОНЬ"];
+    NOMER  [shape=box, style="filled", fillcolor="#e8f0fb", label="НОМЕР"];
+    TIP    [shape=box, style="filled", fillcolor="#e8f0fb", label="ТИП НОМЕРА"];
+    USLUGA [shape=box, style="filled", fillcolor="#e8f0fb", label="УСЛУГА"];
+
+    // ---------- Атрибуты ----------
+    k_id      [shape=ellipse, style="bold", label="id"];
+    k_phone   [shape=ellipse, label="телефон"];
+    k_points  [shape=ellipse, label="баллы"];
+    k_user    [shape=ellipse, style="bold", label="user_id"];
+
+    b_id      [shape=ellipse, style="bold", label="id"];
+    b_in      [shape=ellipse, label="заезд"];
+    b_out     [shape=ellipse, label="выезд"];
+    b_status  [shape=ellipse, label="статус"];
+
+    n_id      [shape=ellipse, style="bold", label="room_number"];
+    n_floor   [shape=ellipse, label="этаж"];
+    n_state   [shape=ellipse, label="состояние"];
+
+    t_id      [shape=ellipse, style="bold", label="id"];
+    t_price   [shape=ellipse, label="базовая цена"];
+
+    s_id      [shape=ellipse, style="bold", label="id"];
+    s_price   [shape=ellipse, label="цена"];
+
+    // ---------- Связи ----------
+    r_oforml  [shape=diamond, style="filled", fillcolor="#fde8d7", label="оформляет"];
+    r_vkluch  [shape=diamond, style="filled", fillcolor="#fde8d7", label="включает"];
+    r_otnos   [shape=diamond, style="filled", fillcolor="#fde8d7", label="относится к"];
+    r_soderzh [shape=diamond, style="filled", fillcolor="#fde8d7", label="содержит"];
+
+    // Атрибуты связи «включает»: цена фиксируется на момент бронирования,
+    // поэтому в физической модели связь становится отдельной таблицей.
+    r_price   [shape=ellipse, style="dashed", label="цена на момент"];
+    r_qty     [shape=ellipse, style="dashed", label="количество"];
+
+    // ---------- Атрибуты к сущностям ----------
+    KLIENT -- k_id;
+    KLIENT -- k_phone;
+    KLIENT -- k_points;
+    KLIENT -- k_user;
+
+    BRON -- b_id;
+    BRON -- b_in;
+    BRON -- b_out;
+    BRON -- b_status;
+
+    NOMER -- n_id;
+    NOMER -- n_floor;
+    NOMER -- n_state;
+
+    TIP -- t_id;
+    TIP -- t_price;
+
+    USLUGA -- s_id;
+    USLUGA -- s_price;
+
+    // ---------- Связи с кардинальностью ----------
+    KLIENT -- r_oforml [label="1"];
+    r_oforml -- BRON  [label="N"];
+
+    BRON -- r_vkluch [label="M"];
+    r_vkluch -- NOMER [label="N"];
+    r_vkluch -- r_price [style=dashed, label="имеет"];
+
+    TIP -- r_otnos [label="1"];
+    r_otnos -- NOMER [label="N"];
+
+    BRON -- r_soderzh [label="M"];
+    r_soderzh -- USLUGA [label="N"];
+    r_soderzh -- r_qty [style=dashed, label="имеет"];
+}

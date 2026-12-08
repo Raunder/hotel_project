@@ -1,0 +1,48 @@
+// ER-модель в нотации Мартина («вороны лапки»).
+// Обозначения на конце линии: || — ровно один, o| — ноль или один,
+// >| (воронья лапка с чертой) — один или много, o< — ноль или много.
+digraph Martin {
+    graph [rankdir=LR, splines=ortho, nodesep=0.45, ranksep=0.9,
+           bgcolor="white", fontname="Times New Roman"];
+    node  [shape=record, fontname="Times New Roman", fontsize=10,
+           style="filled", fillcolor="#f7f9fc", color="#8899aa"];
+    edge  [color="#556677", fontname="Times New Roman", fontsize=9];
+
+    users [label="{users|PK id\lUK username\l   email\l   is_staff\l}"];
+    clients [label="{clients|PK id\lFK user_id\l   phone\l   loyalty_points\l}"];
+    staff [label="{staff|PK id\lFK user_id\l   position\l   hire_date\l}"];
+
+    room_types [label="{room_types|PK id\lFK parent_type_id\l   name\l   base_price\l   capacity\l}"];
+    rooms [label="{rooms|PK id\lUK room_number\lFK room_type_id\l   floor\l   status\l}"];
+    amenities [label="{amenities|PK id\lUK name\l   category\l}"];
+    room_amenities [label="{room_amenities|PK id\lFK room_id\lFK amenity_id\l}"];
+
+    services [label="{services|PK id\l   name\l   price\l   is_active\l}"];
+
+    bookings [label="{bookings|PK id\lFK client_id\lFK staff_id\l   check_in\l   check_out\l   total_amount\l   status\l}"];
+    booking_rooms [label="{booking_rooms|PK id\lFK booking_id\lFK room_id\l   price_at_booking\l}"];
+    booking_services [label="{booking_services|PK id\lFK booking_id\lFK service_id\l   quantity\l}"];
+
+    audit_log [label="{audit_log|PK id\l   table_name\l   record_id\l   operation\l   old_data\l   new_data\l   changed_by\l}"];
+
+    // один к нулю или одному
+    users -> clients [dir=both, arrowtail=tee, arrowhead=odot];
+    users -> staff   [dir=both, arrowtail=tee, arrowhead=odot];
+
+    // иерархия: родитель необязателен, потомков много
+    room_types -> room_types [dir=both, arrowtail=odot, arrowhead=crow];
+
+    room_types -> rooms [dir=both, arrowtail=tee, arrowhead=crow];
+    clients -> bookings [dir=both, arrowtail=tee, arrowhead=crow];
+    staff -> bookings   [dir=both, arrowtail=odot, arrowhead=crow];
+
+    // связи «многие ко многим» через таблицы связей
+    bookings -> booking_rooms [dir=both, arrowtail=tee, arrowhead=crow];
+    rooms -> booking_rooms    [dir=both, arrowtail=tee, arrowhead=crow];
+
+    bookings -> booking_services [dir=both, arrowtail=tee, arrowhead=crow];
+    services -> booking_services [dir=both, arrowtail=tee, arrowhead=crow];
+
+    rooms -> room_amenities    [dir=both, arrowtail=tee, arrowhead=crow];
+    amenities -> room_amenities [dir=both, arrowtail=tee, arrowhead=crow];
+}

@@ -1,0 +1,42 @@
+// Диаграмма IDEF1x.
+// Обозначения: блок разделён на зону ключей и зону данных; PK — первичный
+// ключ, (FK) — мигрировавший внешний ключ; сплошная линия с точкой на
+// дочернем конце — идентифицирующая связь, пунктир — неидентифицирующая.
+// В этой схеме первичные ключи суррогатные (UUID), поэтому родительский ключ
+// не мигрирует в первичный ключ потомка: все связи — неидентифицирующие
+// (пунктир). Плата за суррогатные ключи — обязательность связи приходится
+// обеспечивать через NOT NULL и триггеры, а не через структуру ключа.
+digraph IDEF1x {
+    graph [rankdir=LR, splines=ortho, nodesep=0.5, ranksep=1.0,
+           bgcolor="white", fontname="Times New Roman"];
+    node  [shape=record, fontname="Times New Roman", fontsize=10,
+           style="filled", fillcolor="#f7f9fc", color="#334455"];
+    edge  [color="#334455", fontname="Times New Roman", fontsize=9];
+
+    users [label="{users|PK id\lUK username\l|email\lfirst_name\lis_staff\l}"];
+
+    clients [label="{clients|PK id\l   FK user_id\l|phone\lloyalty_points\l}"];
+    staff [label="{staff|PK id\l   FK user_id\l|position\lhire_date\l}"];
+
+    room_types [label="{room_types|PK id\l|name\lbase_price\lcapacity\l}"];
+    rooms [label="{rooms|PK id\l   FK room_type_id\l|room_number\lfloor\lstatus\l}"];
+
+    bookings [label="{bookings|PK id\l   FK client_id\l|staff_id (FK)\lcheck_in\lcheck_out\ltotal_amount\lstatus\l}"];
+    booking_rooms [label="{booking_rooms|PK id\l   PK, FK booking_id\l   FK room_id\l|price_at_booking\l}"];
+
+    audit_log [label="{audit_log|PK id\l|table_name\lrecord_id\loperation\lchanged_by\lchanged_at\l}"];
+
+    // Связи: родительский ключ в PK потомка не входит, поэтому все — неидентифицирующие.
+    users -> clients   [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+    users -> staff     [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+
+    clients -> bookings [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+    bookings -> booking_rooms [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+    rooms -> booking_rooms [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+
+    // Ссылки на справочники: та же природа связи, отличается только смысл.
+    room_types -> rooms [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+
+    // Журнал аудита намеренно не имеет внешних ключей (см. анализ работы).
+    audit_log [color="#aa3333"];
+}
