@@ -8,6 +8,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.table import WD_TABLE_ALIGNMENT
+from docx.enum.section import WD_ORIENT, WD_SECTION
 from docx.enum.text import (
     WD_ALIGN_PARAGRAPH,
     WD_BREAK,
@@ -390,6 +391,32 @@ class Doc:
         spacer.paragraph_format.space_after = Pt(6)
         spacer.paragraph_format.line_spacing = 1.0
         return table
+
+    def landscape(self):
+        """Начинает альбомную страницу для широких диаграмм."""
+        section = self.document.add_section(WD_SECTION.NEW_PAGE)
+        section.orientation = WD_ORIENT.LANDSCAPE
+        section.page_width = Cm(29.7)
+        section.page_height = Cm(21)
+        section.left_margin = Cm(2)
+        section.right_margin = Cm(1.5)
+        section.top_margin = Cm(2)
+        section.bottom_margin = Cm(2)
+        section.footer.is_linked_to_previous = True
+        return section
+
+    def portrait(self):
+        """Возвращает книжную ориентацию."""
+        section = self.document.add_section(WD_SECTION.NEW_PAGE)
+        section.orientation = WD_ORIENT.PORTRAIT
+        section.page_width = Cm(21)
+        section.page_height = Cm(29.7)
+        section.left_margin = Cm(3)
+        section.right_margin = Cm(1.5)
+        section.top_margin = Cm(2)
+        section.bottom_margin = Cm(2)
+        section.footer.is_linked_to_previous = True
+        return section
 
     def page_break(self):
         paragraph = self.document.add_paragraph()

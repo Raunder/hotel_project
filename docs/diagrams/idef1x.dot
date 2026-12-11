@@ -20,9 +20,14 @@ digraph IDEF1x {
 
     room_types [label="{room_types|PK id\l|name\lbase_price\lcapacity\l}"];
     rooms [label="{rooms|PK id\l   FK room_type_id\l|room_number\lfloor\lstatus\l}"];
+    amenities [label="{amenities|PK id\l|name\lcategory\lis_active\l}"];
+    room_amenities [label="{room_amenities|PK id\l   FK room_id\l   FK amenity_id\l|}"];
+
+    services [label="{services|PK id\l|name\lprice\lis_active\l}"];
 
     bookings [label="{bookings|PK id\l   FK client_id\l|staff_id (FK)\lcheck_in\lcheck_out\ltotal_amount\lstatus\l}"];
     booking_rooms [label="{booking_rooms|PK id\l   PK, FK booking_id\l   FK room_id\l|price_at_booking\l}"];
+    booking_services [label="{booking_services|PK id\l   PK, FK booking_id\l   FK service_id\l|quantity\l}"];
 
     audit_log [label="{audit_log|PK id\l|table_name\lrecord_id\loperation\lchanged_by\lchanged_at\l}"];
 
@@ -33,6 +38,10 @@ digraph IDEF1x {
     clients -> bookings [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
     bookings -> booking_rooms [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
     rooms -> booking_rooms [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+    bookings -> booking_services [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+    services -> booking_services [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+    rooms -> room_amenities [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
+    amenities -> room_amenities [dir=both, arrowtail=none, arrowhead=dot, style=dashed];
 
     // Ссылки на справочники: та же природа связи, отличается только смысл.
     room_types -> rooms [dir=both, arrowtail=none, arrowhead=dot, style=dashed];

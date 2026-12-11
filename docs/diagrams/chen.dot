@@ -1,86 +1,108 @@
 // ER-модель в нотации Чена.
 // Обозначения: прямоугольник — сущность, овал — атрибут, ромб — связь,
-// ключевой атрибут выделен полужирным (подчёркивание Graphviz не поддерживает),
-// числа на линиях — кардинальность. Показана часть схемы: полная модель
-// из 12 сущностей с атрибутами на одной диаграмме Чена нечитаема.
+// число на линии — кардинальность, ключевой атрибут выделен полужирным.
+//
+// Все 12 сущностей. Связи «многие ко многим» показаны ассоциативными
+// сущностями (BOOKINGROOM, BOOKINGSERVICE, ROOMAMENITY): у связи есть
+// собственные атрибуты, поэтому по правилам Чена она становится сущностью.
+// Отсюда связи на диаграмме — «один ко многим» через ромбы.
 graph Chen {
-    graph [rankdir=LR, splines=true, nodesep=0.25, ranksep=0.7,
+    graph [rankdir=LR, splines=true, nodesep=0.16, ranksep=0.40,
            bgcolor="white", fontname="Times New Roman"];
-    node  [fontname="Times New Roman", fontsize=11];
-    edge  [fontname="Times New Roman", fontsize=10, color="#444444"];
+    node  [fontname="Times New Roman", fontsize=12];
+    edge  [fontname="Times New Roman", fontsize=9, color="#444444"];
 
     // ---------- Сущности ----------
-    KLIENT [shape=box, style="filled", fillcolor="#e8f0fb", label="КЛИЕНТ"];
-    BRON   [shape=box, style="filled", fillcolor="#e8f0fb", label="БРОНЬ"];
-    NOMER  [shape=box, style="filled", fillcolor="#e8f0fb", label="НОМЕР"];
-    TIP    [shape=box, style="filled", fillcolor="#e8f0fb", label="ТИП НОМЕРА"];
-    USLUGA [shape=box, style="filled", fillcolor="#e8f0fb", label="УСЛУГА"];
+    USERS       [shape=box, style="filled", fillcolor="#e8f0fb", label="USERS"];
+    CLIENTS     [shape=box, style="filled", fillcolor="#e8f0fb", label="CLIENTS"];
+    STAFF       [shape=box, style="filled", fillcolor="#e8f0fb", label="STAFF"];
+    ROOMTYPE    [shape=box, style="filled", fillcolor="#e8f0fb", label="ROOMTYPE"];
+    ROOMS       [shape=box, style="filled", fillcolor="#e8f0fb", label="ROOMS"];
+    AMENITIES   [shape=box, style="filled", fillcolor="#e8f0fb", label="AMENITIES"];
+    SERVICE     [shape=box, style="filled", fillcolor="#e8f0fb", label="SERVICE"];
+    BOOKING     [shape=box, style="filled", fillcolor="#e8f0fb", label="BOOKING"];
+    BOOKINGROOM [shape=box, style="filled", fillcolor="#dceafc", label="BOOKINGROOM"];
+    BOOKINGSERVICE [shape=box, style="filled", fillcolor="#dceafc", label="BOOKINGSERVICE"];
+    ROOMAMENITY [shape=box, style="filled", fillcolor="#dceafc", label="ROOMAMENITY"];
+    AUDITLOG    [shape=box, style="filled", fillcolor="#fbecec", label="AUDITLOG"];
 
-    // ---------- Атрибуты ----------
-    k_id      [shape=ellipse, style="bold", label="id"];
-    k_phone   [shape=ellipse, label="телефон"];
-    k_points  [shape=ellipse, label="баллы"];
-    k_user    [shape=ellipse, style="bold", label="user_id"];
+    // ---------- Ключевые атрибуты ----------
+    a_users_id     [shape=ellipse, style="bold", label="id"];
+    a_clients_id   [shape=ellipse, style="bold", label="id"];
+    a_staff_id     [shape=ellipse, style="bold", label="id"];
+    a_roomtype_id  [shape=ellipse, style="bold", label="id"];
+    a_rooms_num    [shape=ellipse, style="bold", label="room_number"];
+    a_amenities_id [shape=ellipse, style="bold", label="id"];
+    a_service_id   [shape=ellipse, style="bold", label="id"];
+    a_booking_id   [shape=ellipse, style="bold", label="id"];
+    a_bookingroom_id   [shape=ellipse, style="bold", label="id"];
+    a_bookingservice_id [shape=ellipse, style="bold", label="id"];
+    a_roomamenity_id   [shape=ellipse, style="bold", label="id"];
+    a_audit_id     [shape=ellipse, style="bold", label="id"];
 
-    b_id      [shape=ellipse, style="bold", label="id"];
-    b_in      [shape=ellipse, label="заезд"];
-    b_out     [shape=ellipse, label="выезд"];
-    b_status  [shape=ellipse, label="статус"];
-
-    n_id      [shape=ellipse, style="bold", label="room_number"];
-    n_floor   [shape=ellipse, label="этаж"];
-    n_state   [shape=ellipse, label="состояние"];
-
-    t_id      [shape=ellipse, style="bold", label="id"];
-    t_price   [shape=ellipse, label="базовая цена"];
-
-    s_id      [shape=ellipse, style="bold", label="id"];
-    s_price   [shape=ellipse, label="цена"];
 
     // ---------- Связи ----------
-    r_oforml  [shape=diamond, style="filled", fillcolor="#fde8d7", label="оформляет"];
-    r_vkluch  [shape=diamond, style="filled", fillcolor="#fde8d7", label="включает"];
-    r_otnos   [shape=diamond, style="filled", fillcolor="#fde8d7", label="относится к"];
-    r_soderzh [shape=diamond, style="filled", fillcolor="#fde8d7", label="содержит"];
-
-    // Атрибуты связи «включает»: цена фиксируется на момент бронирования,
-    // поэтому в физической модели связь становится отдельной таблицей.
-    r_price   [shape=ellipse, style="dashed", label="цена на момент"];
-    r_qty     [shape=ellipse, style="dashed", label="количество"];
+    d_client [shape=diamond, style="filled", fillcolor="#fde8d7", label="профиль"];
+    d_staff  [shape=diamond, style="filled", fillcolor="#fde8d7", label="профиль"];
+    d_parent [shape=diamond, style="filled", fillcolor="#fde8d7", label="родитель"];
+    d_type   [shape=diamond, style="filled", fillcolor="#fde8d7", label="тип"];
+    d_books  [shape=diamond, style="filled", fillcolor="#fde8d7", label="оформляет"];
+    d_serves [shape=diamond, style="filled", fillcolor="#fde8d7", label="сопровождает"];
+    d_b_room [shape=diamond, style="filled", fillcolor="#fde8d7", label="включает"];
+    d_r_room [shape=diamond, style="filled", fillcolor="#fde8d7", label="бронируется"];
+    d_b_srv  [shape=diamond, style="filled", fillcolor="#fde8d7", label="содержит"];
+    d_s_srv  [shape=diamond, style="filled", fillcolor="#fde8d7", label="оказывается"];
+    d_r_amn  [shape=diamond, style="filled", fillcolor="#fde8d7", label="оснащён"];
+    d_a_amn  [shape=diamond, style="filled", fillcolor="#fde8d7", label="входит"];
 
     // ---------- Атрибуты к сущностям ----------
-    KLIENT -- k_id;
-    KLIENT -- k_phone;
-    KLIENT -- k_points;
-    KLIENT -- k_user;
-
-    BRON -- b_id;
-    BRON -- b_in;
-    BRON -- b_out;
-    BRON -- b_status;
-
-    NOMER -- n_id;
-    NOMER -- n_floor;
-    NOMER -- n_state;
-
-    TIP -- t_id;
-    TIP -- t_price;
-
-    USLUGA -- s_id;
-    USLUGA -- s_price;
+    USERS -- a_users_id;
+    CLIENTS -- a_clients_id;
+    STAFF -- a_staff_id;
+    ROOMTYPE -- a_roomtype_id;
+    ROOMS -- a_rooms_num;
+    AMENITIES -- a_amenities_id;
+    SERVICE -- a_service_id;
+    BOOKING -- a_booking_id;
+    BOOKINGROOM -- a_bookingroom_id;
+    BOOKINGSERVICE -- a_bookingservice_id;
+    ROOMAMENITY -- a_roomamenity_id;
+    AUDITLOG -- a_audit_id;
 
     // ---------- Связи с кардинальностью ----------
-    KLIENT -- r_oforml [label="1"];
-    r_oforml -- BRON  [label="N"];
+    USERS -- d_client [label="1"];
+    d_client -- CLIENTS [label="N"];
 
-    BRON -- r_vkluch [label="M"];
-    r_vkluch -- NOMER [label="N"];
-    r_vkluch -- r_price [style=dashed, label="имеет"];
+    USERS -- d_staff [label="1"];
+    d_staff -- STAFF [label="N"];
 
-    TIP -- r_otnos [label="1"];
-    r_otnos -- NOMER [label="N"];
+    ROOMTYPE -- d_parent [label="1"];
+    d_parent -- ROOMTYPE [label="N"];
 
-    BRON -- r_soderzh [label="M"];
-    r_soderzh -- USLUGA [label="N"];
-    r_soderzh -- r_qty [style=dashed, label="имеет"];
+    ROOMTYPE -- d_type [label="1"];
+    d_type -- ROOMS [label="N"];
+
+    CLIENTS -- d_books [label="1"];
+    d_books -- BOOKING [label="N"];
+
+    STAFF -- d_serves [label="1"];
+    d_serves -- BOOKING [label="N"];
+
+    BOOKING -- d_b_room [label="1"];
+    d_b_room -- BOOKINGROOM [label="N"];
+
+    ROOMS -- d_r_room [label="1"];
+    d_r_room -- BOOKINGROOM [label="N"];
+
+    BOOKING -- d_b_srv [label="1"];
+    d_b_srv -- BOOKINGSERVICE [label="N"];
+
+    SERVICE -- d_s_srv [label="1"];
+    d_s_srv -- BOOKINGSERVICE [label="N"];
+
+    ROOMS -- d_r_amn [label="1"];
+    d_r_amn -- ROOMAMENITY [label="N"];
+
+    AMENITIES -- d_a_amn [label="1"];
+    d_a_amn -- ROOMAMENITY [label="N"];
 }
