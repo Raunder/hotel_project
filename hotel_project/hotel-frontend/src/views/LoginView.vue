@@ -41,12 +41,12 @@ async function handleLogin() {
 
 <style scoped>
 .login-container {
+    border: 1px solid var(--color-border);
   max-width: 420px;
   margin: 80px auto;
   padding: 32px;
   background: var(--color-white);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
 }
 
 .login-container h2 {
@@ -67,13 +67,12 @@ input {
   border: 1px solid var(--color-border);
   border-radius: var(--radius-sm);
   font-size: 1rem;
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  transition: border-color var(--transition-fast);
 }
 
 input:focus {
   outline: none;
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
 }
 
 button {
@@ -81,17 +80,12 @@ button {
   padding: 12px;
   border: none;
   border-radius: var(--radius-sm);
-  background: var(--gradient-primary);
+  background: var(--color-primary);
   color: var(--color-white);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 button:disabled {
@@ -103,7 +97,7 @@ button:disabled {
   margin: 4px 0 0;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: #fef0f0;
+  background: var(--color-danger-bg);
   color: var(--color-danger);
   text-align: center;
   font-size: 0.95rem;

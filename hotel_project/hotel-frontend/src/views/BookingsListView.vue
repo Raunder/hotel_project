@@ -1,9 +1,9 @@
 <template>
   <div class="bookings-container">
     <div class="page-header">
-      <h2>📋 Список бронирований</h2>
+      <h2>Бронирования</h2>
       <router-link to="/bookings/create" class="btn-create">
-        ➕ Создать новое бронирование
+        Создать бронирование
       </router-link>
     </div>
 
@@ -49,7 +49,6 @@
     </div>
 
     <div v-else-if="loadError" class="empty-state">
-      <div class="empty-icon">⚠️</div>
       <h3>{{ loadError }}</h3>
       <button @click="loadBookings" class="btn-create-large">
         Повторить запрос
@@ -76,23 +75,23 @@
 
     <div class="card-body">
       <div class="info-row">
-        <span class="info-label">👤 Клиент:</span>
+        <span class="info-label">Клиент:</span>
         <span class="info-value">{{ booking.client_name || 'Не указан' }}</span>
       </div>
       <div class="info-row">
-        <span class="info-label">📅 Заезд:</span>
+        <span class="info-label">Заезд:</span>
         <span class="info-value">{{ formatDate(booking.check_in) }}</span>
       </div>
       <div class="info-row">
-        <span class="info-label">📅 Выезд:</span>
+        <span class="info-label">Выезд:</span>
         <span class="info-value">{{ formatDate(booking.check_out) }}</span>
       </div>
       <div class="info-row">
-        <span class="info-label">🛏 Номера:</span>
+        <span class="info-label">Номера:</span>
         <span class="info-value">{{ booking.booking_rooms?.length || 0 }}</span>
       </div>
       <div class="info-row total">
-        <span class="info-label">💰 Сумма:</span>
+        <span class="info-label">Сумма:</span>
         <span class="info-value">{{ formatPrice(booking.total_amount) }}</span>
       </div>
     </div>
@@ -101,18 +100,17 @@
       <span class="created-at">
         Создано: {{ formatDate(booking.created_at) }}
       </span>
-      <span class="click-hint">Подробнее →</span>
+      <span class="click-hint">Подробнее</span>
     </div>
   </div>
 </router-link>
     </div>
 
     <div v-else class="empty-state">
-      <div class="empty-icon">📭</div>
       <h3>Бронирований не найдено</h3>
       <p>Попробуйте изменить параметры фильтрации или создайте новое бронирование</p>
       <router-link to="/bookings/create" class="btn-create-large">
-        ➕ Создать бронирование
+        Создать бронирование
       </router-link>
     </div>
 
@@ -123,7 +121,7 @@
         :disabled="currentPage === 1"
         class="pagination-btn"
       >
-        ← Назад
+        Назад
       </button>
       <span class="pagination-info">
         Страница {{ currentPage }} из {{ totalPages }}
@@ -133,7 +131,7 @@
         :disabled="currentPage === totalPages"
         class="pagination-btn"
       >
-        Вперёд →
+        Вперёд
       </button>
     </div>
   </div>
@@ -252,9 +250,9 @@ onMounted(() => {
 <style scoped>
 .filters-panel {
   background: white;
+  border: 1px solid var(--color-border);
   padding: 20px;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  border-radius: var(--radius-lg);
   margin-bottom: 24px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -295,19 +293,14 @@ onMounted(() => {
 }
 
 .pagination-btn {
-  background: var(--gradient-primary);
+  background: var(--color-primary);
   color: white;
   border: none;
   padding: 10px 20px;
   border-radius: var(--radius-sm);
   cursor: pointer;
   font-weight: 600;
-  transition: all var(--transition-fast);
-}
-
-.pagination-btn:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+  transition: color var(--transition-fast), background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .pagination-btn:disabled {

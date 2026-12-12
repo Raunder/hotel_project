@@ -1,7 +1,7 @@
 <template>
   <div class="booking-container">
     <div class="form-card">
-      <h2>📝 Новое бронирование</h2>
+      <h2>Новое бронирование</h2>
 
       <form @submit.prevent="submitBooking" class="booking-form">
         <!-- Даты -->
@@ -79,12 +79,12 @@
             @click="checkAvailability"
             :disabled="checking || !checkIn || !checkOut || !roomId"
           >
-            {{ checking ? 'Проверка...' : '🔍 Проверить доступность' }}
+            {{ checking ? 'Проверка...' : 'Проверить доступность' }}
           </button>
         </div>
 
         <div v-if="availability !== null" :class="['feedback-box', availability ? 'success' : 'error']">
-          {{ availability ? '✅ Номер свободен на выбранные даты' : '❌ Номер уже занят на эти даты (овербукинг)' }}
+          {{ availability ? 'Номер свободен на выбранные даты' : 'Номер занят на выбранные даты' }}
         </div>
 
         <!-- Расчёт стоимости -->
@@ -121,7 +121,7 @@
           class="btn-submit"
           :disabled="availability === false || submitting || !quote"
         >
-          {{ submitting ? 'Создание...' : '✨ Подтвердить и создать бронь' }}
+          {{ submitting ? 'Создание...' : 'Создать бронь' }}
         </button>
 
         <div v-if="submitError" class="feedback-box error">
@@ -323,15 +323,15 @@ async function submitBooking() {
 }
 
 .form-card {
-  background: #ffffff;
-  border-radius: 12px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--color-border);
+  background: var(--color-white);
+  border-radius: var(--radius-lg);
   padding: 32px;
 }
 
 h2 {
   margin-top: 0;
-  color: #2c3e50;
+  color: var(--color-text-primary);
   text-align: center;
   margin-bottom: 24px;
 }
@@ -356,7 +356,7 @@ h2 {
 
 label {
   font-weight: 600;
-  color: #34495e;
+  color: var(--color-text-primary);
   font-size: 0.9rem;
 }
 
@@ -367,25 +367,24 @@ label {
 
 input, select {
   padding: 10px 14px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   font-size: 1rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color var(--transition-fast);
 }
 
 input:focus, select:focus {
   outline: none;
-  border-color: #409eff;
-  box-shadow: 0 0 0 3px rgba(64, 158, 255, 0.1);
+  border-color: var(--color-primary);
 }
 
 input:disabled, select:disabled {
-  background-color: #f5f7fa;
+  background-color: var(--color-surface);
   cursor: not-allowed;
 }
 
 .services {
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 12px 16px 4px;
   margin: 0;
@@ -394,7 +393,7 @@ input:disabled, select:disabled {
 .services legend {
   padding: 0 6px;
   font-weight: 600;
-  color: #34495e;
+  color: var(--color-text-primary);
   font-size: 0.9rem;
 }
 
@@ -404,7 +403,7 @@ input:disabled, select:disabled {
   justify-content: space-between;
   gap: 12px;
   padding: 6px 0;
-  border-bottom: 1px solid #f0f2f5;
+  border-bottom: 1px solid var(--color-border-light);
 }
 
 .service-row:last-child {
@@ -416,7 +415,7 @@ input:disabled, select:disabled {
   align-items: center;
   gap: 10px;
   font-weight: 400;
-  color: #2c3e50;
+  color: var(--color-text-primary);
   cursor: pointer;
   flex: 1;
 }
@@ -438,9 +437,9 @@ input:disabled, select:disabled {
 }
 
 .btn-check {
-  background-color: #f0f2f5;
-  color: #606266;
-  border: 1px solid #dcdfe6;
+  background-color: var(--color-border-light);
+  color: var(--color-text-secondary);
+  border: 1px solid var(--color-border);
   padding: 10px 24px;
   border-radius: 6px;
   cursor: pointer;
@@ -449,8 +448,8 @@ input:disabled, select:disabled {
 }
 
 .btn-check:hover:not(:disabled) {
-  background-color: #e6e8eb;
-  border-color: #c0c4cc;
+  background-color: var(--color-border);
+  border-color: var(--color-border);
 }
 
 .feedback-box {
@@ -461,20 +460,20 @@ input:disabled, select:disabled {
 }
 
 .feedback-box.success {
-  background-color: #f0f9eb;
-  color: #67c23a;
-  border: 1px solid #e1f3d8;
+  background-color: var(--color-success-bg);
+  color: var(--color-success);
+  border: 1px solid var(--color-success-border);
 }
 
 .feedback-box.error {
-  background-color: #fef0f0;
-  color: #f56c6c;
-  border: 1px solid #fde2e2;
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger);
+  border: 1px solid var(--color-danger-border);
 }
 
 .quote-box {
-  background: #f7f9fc;
-  border: 1px solid #e4e8ef;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   padding: 16px 20px;
 }
@@ -482,30 +481,30 @@ input:disabled, select:disabled {
 .quote-box h3 {
   margin: 0 0 12px;
   font-size: 1rem;
-  color: #34495e;
+  color: var(--color-text-primary);
 }
 
 .quote-row {
   display: flex;
   justify-content: space-between;
   padding: 4px 0;
-  color: #2c3e50;
+  color: var(--color-text-primary);
 }
 
 .quote-row.discount {
-  color: #67c23a;
+  color: var(--color-success);
 }
 
 .quote-row.total {
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 2px solid #e4e8ef;
+  border-top: 2px solid var(--color-border);
   font-weight: 700;
   font-size: 1.15rem;
 }
 
 .btn-submit {
-  background-color: #409eff;
+  background-color: var(--color-primary);
   color: white;
   border: none;
   padding: 14px;
@@ -517,11 +516,11 @@ input:disabled, select:disabled {
 }
 
 .btn-submit:hover:not(:disabled) {
-  background-color: #66b1ff;
+  background-color: var(--color-primary-dark);
 }
 
 .btn-submit:disabled {
-  background-color: #a0cfff;
+  background-color: var(--color-primary-muted);
   cursor: not-allowed;
 }
 

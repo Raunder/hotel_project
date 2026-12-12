@@ -5,9 +5,9 @@
 }
 
 .profile-card {
+    border: 1px solid var(--color-border);
   background: var(--color-white);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
   overflow: hidden;
 }
 
@@ -16,18 +16,6 @@
   color: var(--color-white);
   padding: var(--spacing-xl);
   text-align: center;
-}
-
-.profile-avatar {
-  width: 100px;
-  height: 100px;
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 3rem;
-  margin: 0 auto var(--spacing-md);
 }
 
 .profile-name {
@@ -88,28 +76,29 @@
 .role-badge {
   display: inline-block;
   padding: 6px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   font-size: 0.85rem;
   font-weight: 600;
   text-transform: uppercase;
 }
 
 .role-admin {
-  background: #f8d7da;
-  color: #721c24;
+  background: var(--color-danger-bg);
+  color: var(--color-danger-text);
 }
 
 .role-staff {
-  background: #d1ecf1;
-  color: #0c5460;
+  background: var(--color-info-bg);
+  color: var(--color-info-text);
 }
 
 .role-client {
-  background: #d4edda;
-  color: #155724;
+  background: var(--color-success-bg);
+  color: var(--color-success-text);
 }
 
 .no-profile {
+    border: 1px solid var(--color-border);
   text-align: center;
   padding: var(--spacing-lg);
   background: var(--color-background);

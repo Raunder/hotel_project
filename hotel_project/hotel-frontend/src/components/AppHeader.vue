@@ -2,28 +2,26 @@
   <header class="app-header">
     <div class="header-content">
       <div class="logo">
-        <span class="logo-icon">🏨</span>
         <span class="logo-text">Система бронирования</span>
       </div>
       
       <nav class="nav-menu">
         <router-link to="/bookings" class="nav-link">
-          📋 Бронирования
+          Бронирования
         </router-link>
         <router-link to="/bookings/create" class="nav-link">
-          ➕ Создать бронь
+          Создать бронь
         </router-link>
       </nav>
 
-        <!-- Замените блок user-actions на этот -->
-        <div class="user-actions">
+      <div class="user-actions">
         <router-link to="/profile" class="user-info-link">
-            👤 {{ username }}
+          {{ username }}
         </router-link>
         <button @click="logout" class="btn-logout">
-            🚪 Выйти
+          Выйти
         </button>
-        </div>
+      </div>
     </div>
   </header>
 </template>

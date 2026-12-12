@@ -7,7 +7,6 @@
 
     <div v-else-if="user" class="profile-card">
       <div class="profile-header">
-        <div class="profile-avatar">👤</div>
         <div class="profile-name">{{ user.first_name }} {{ user.last_name }}</div>
         <div class="profile-username">@{{ user.username }}</div>
       </div>
@@ -15,7 +14,7 @@
       <div class="profile-body">
         <!-- Основная информация -->
         <div class="profile-section">
-          <h3>📋 Основная информация</h3>
+          <h3>Основная информация</h3>
           <div class="profile-grid">
             <div class="profile-item">
               <span class="profile-label">Имя пользователя</span>
@@ -50,7 +49,7 @@
 
         <!-- Профиль клиента -->
         <div v-if="user.client_profile" class="profile-section">
-          <h3>🎫 Профиль клиента</h3>
+          <h3>Профиль клиента</h3>
           <div class="profile-grid">
             <div class="profile-item">
               <span class="profile-label">Телефон</span>
@@ -65,7 +64,7 @@
 
         <!-- Профиль сотрудника -->
         <div v-if="user.staff_profile" class="profile-section">
-          <h3>💼 Профиль сотрудника</h3>
+          <h3>Профиль сотрудника</h3>
           <div class="profile-grid">
             <div class="profile-item">
               <span class="profile-label">Должность</span>

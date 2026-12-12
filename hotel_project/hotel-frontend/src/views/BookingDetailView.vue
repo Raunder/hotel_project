@@ -2,7 +2,7 @@
   <div class="booking-detail-container">
     <div class="detail-header">
       <button @click="goBack" class="back-btn">
-        ← Назад к списку
+        Назад к списку
       </button>
     </div>
 
@@ -12,7 +12,6 @@
     </div>
 
     <div v-else-if="error" class="error-state">
-      <div class="error-icon">❌</div>
       <h3>Ошибка загрузки</h3>
       <p>{{ error }}</p>
       <button @click="goBack" class="btn-create-large">
@@ -36,7 +35,7 @@
           :disabled="acting"
           @click="act('confirm')"
         >
-          ✅ Подтвердить
+          Подтвердить
         </button>
         <button
           v-if="canComplete"
@@ -44,7 +43,7 @@
           :disabled="acting"
           @click="act('complete')"
         >
-          🏁 Завершить
+          Завершить
         </button>
         <button
           v-if="canCancel"
@@ -52,7 +51,7 @@
           :disabled="acting"
           @click="act('cancel')"
         >
-          ✖ Отменить
+          Отменить
         </button>
         <span v-if="actionMessage" class="action-message">{{ actionMessage }}</span>
       </div>
@@ -62,7 +61,7 @@
       <div class="detail-card-body">
         <!-- Основная информация -->
         <div class="detail-section">
-          <h3>📋 Основная информация</h3>
+          <h3>Основная информация</h3>
           <div class="detail-grid">
             <div class="detail-item">
               <span class="detail-label">Клиент</span>
@@ -92,7 +91,7 @@
 
         <!-- Даты -->
         <div class="detail-section">
-          <h3>📅 Даты проживания</h3>
+          <h3>Даты проживания</h3>
           <div class="detail-grid">
             <div class="detail-item">
               <span class="detail-label">Заезд</span>
@@ -111,7 +110,7 @@
 
         <!-- Номера -->
         <div class="detail-section">
-          <h3>🛏 Забронированные номера</h3>
+          <h3>Номера</h3>
           <div v-if="booking.booking_rooms && booking.booking_rooms.length" class="rooms-list">
             <div v-for="roomItem in booking.booking_rooms" :key="roomItem.id" class="room-item">
               <div class="room-info">
@@ -128,7 +127,7 @@
 
         <!-- Услуги -->
         <div v-if="booking.booking_services && booking.booking_services.length" class="detail-section">
-          <h3>🍽 Дополнительные услуги</h3>
+          <h3>Дополнительные услуги</h3>
           <div class="rooms-list">
             <div v-for="serviceItem in booking.booking_services" :key="serviceItem.id" class="room-item">
               <div class="room-info">
@@ -271,7 +270,7 @@ onMounted(async () => {
   align-items: center;
   gap: 12px;
   padding: 16px 24px;
-  background: #f8f9fb;
+  background: var(--color-surface);
   border-bottom: 1px solid var(--color-border);
   flex-wrap: wrap;
 }
@@ -282,11 +281,7 @@ onMounted(async () => {
   padding: 10px 18px;
   font-weight: 600;
   cursor: pointer;
-  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.btn-action:hover:not(:disabled) {
-  transform: translateY(-1px);
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .btn-action:disabled {
@@ -295,22 +290,22 @@ onMounted(async () => {
 }
 
 .btn-action.confirm {
-  background: #67c23a;
-  color: #fff;
+  background: var(--color-success);
+  color: var(--color-white);
 }
 
 .btn-action.complete {
-  background: #409eff;
-  color: #fff;
+  background: var(--color-primary);
+  color: var(--color-white);
 }
 
 .btn-action.cancel {
-  background: #f56c6c;
-  color: #fff;
+  background: var(--color-danger);
+  color: var(--color-white);
 }
 
 .action-message {
-  color: #67c23a;
+  color: var(--color-success);
   font-weight: 600;
 }
 
@@ -318,8 +313,8 @@ onMounted(async () => {
   margin: 16px 24px 0;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
-  background: #fef0f0;
+  background: var(--color-danger-bg);
   color: var(--color-danger);
-  border: 1px solid #fde2e2;
+  border: 1px solid var(--color-danger-border);
 }
 </style>
