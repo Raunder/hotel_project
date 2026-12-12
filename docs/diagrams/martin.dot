@@ -1,12 +1,20 @@
 // ER-модель в нотации Мартина («вороны лапки»).
-// Обозначения на конце линии: || — ровно один, o| — ноль или один,
-// >| (воронья лапка с чертой) — один или много, o< — ноль или много.
+//
+// Концы линий: две черты — ровно один; кружок с чертой — ноль или один;
+// «воронья лапка» — много; лапка с кружком — ноль или много.
+// Дополнительно у каждого конца подписана точная кардинальность,
+// чтобы диаграмма читалась однозначно.
+//
+// Правило чтения: подпись у сущности-родителя отвечает на вопрос
+// «сколько родительских записей приходится на одну дочернюю»,
+// подпись у дочерней — «сколько дочерних записей бывает у одного родителя».
 digraph Martin {
     graph [rankdir=LR, splines=ortho, nodesep=0.45, ranksep=0.9,
-           bgcolor="white", fontname="Times New Roman"];
-    node  [shape=record, fontname="Times New Roman", fontsize=10,
+           bgcolor="white", fontname="Arial"];
+    node  [shape=record, fontname="Arial", fontsize=10,
            style="filled", fillcolor="#f7f9fc", color="#8899aa"];
-    edge  [color="#556677", fontname="Times New Roman", fontsize=9];
+    edge  [color="#556677", fontname="Arial", fontsize=8,
+           labeldistance=2.2, labelangle=18];
 
     users [label="{users|PK id\lUK username\l   email\l   is_staff\l}"];
     clients [label="{clients|PK id\lFK user_id\l   phone\l   loyalty_points\l}"];
@@ -25,24 +33,39 @@ digraph Martin {
 
     audit_log [label="{audit_log|PK id\l   table_name\l   record_id\l   operation\l   old_data\l   new_data\l   changed_by\l}"];
 
-    // один к нулю или одному
-    users -> clients [dir=both, arrowtail=tee, arrowhead=odot];
-    users -> staff   [dir=both, arrowtail=tee, arrowhead=odot];
+    // Профиль пользователя: у клиента ровно один пользователь,
+    // у пользователя профиль может отсутствовать (администратор, сотрудник).
+    users -> clients [dir=both, arrowtail=tee, arrowhead=odot,
+                      taillabel="1", headlabel="0..1"];
+    users -> staff   [dir=both, arrowtail=tee, arrowhead=odot,
+                      taillabel="1", headlabel="0..1"];
 
-    // иерархия: родитель необязателен, потомков много
-    room_types -> room_types [dir=both, arrowtail=odot, arrowhead=crow];
+    // Иерархия типов: родитель необязателен, потомков сколько угодно.
+    room_types -> room_types [dir=both, arrowtail=odot, arrowhead=crow,
+                              taillabel="0..1", headlabel="0..N"];
 
-    room_types -> rooms [dir=both, arrowtail=tee, arrowhead=crow];
-    clients -> bookings [dir=both, arrowtail=tee, arrowhead=crow];
-    staff -> bookings   [dir=both, arrowtail=odot, arrowhead=crow];
+    room_types -> rooms [dir=both, arrowtail=tee, arrowhead=crow,
+                         taillabel="1", headlabel="0..N"];
+    clients -> bookings [dir=both, arrowtail=tee, arrowhead=crow,
+                         taillabel="1", headlabel="0..N"];
 
-    // связи «многие ко многим» через таблицы связей
-    bookings -> booking_rooms [dir=both, arrowtail=tee, arrowhead=crow];
-    rooms -> booking_rooms    [dir=both, arrowtail=tee, arrowhead=crow];
+    // Сотрудник у брони необязателен: клиент может бронировать сам.
+    staff -> bookings [dir=both, arrowtail=odot, arrowhead=crow,
+                       taillabel="0..1", headlabel="0..N"];
 
-    bookings -> booking_services [dir=both, arrowtail=tee, arrowhead=crow];
-    services -> booking_services [dir=both, arrowtail=tee, arrowhead=crow];
+    // Связи «многие ко многим» через таблицы связей.
+    bookings -> booking_rooms [dir=both, arrowtail=tee, arrowhead=crow,
+                               taillabel="1", headlabel="1..N"];
+    rooms -> booking_rooms    [dir=both, arrowtail=tee, arrowhead=crow,
+                               taillabel="1", headlabel="0..N"];
 
-    rooms -> room_amenities    [dir=both, arrowtail=tee, arrowhead=crow];
-    amenities -> room_amenities [dir=both, arrowtail=tee, arrowhead=crow];
+    bookings -> booking_services [dir=both, arrowtail=tee, arrowhead=crow,
+                                  taillabel="1", headlabel="0..N"];
+    services -> booking_services [dir=both, arrowtail=tee, arrowhead=crow,
+                                  taillabel="1", headlabel="0..N"];
+
+    rooms -> room_amenities    [dir=both, arrowtail=tee, arrowhead=crow,
+                                taillabel="1", headlabel="0..N"];
+    amenities -> room_amenities [dir=both, arrowtail=tee, arrowhead=crow,
+                                 taillabel="1", headlabel="0..N"];
 }

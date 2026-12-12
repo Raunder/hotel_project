@@ -10,6 +10,7 @@ r"""Сборка analysis.docx по ГОСТ.
 """
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -19,7 +20,9 @@ import content  # noqa: E402
 from docx_kit import Doc  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / 'analysis.docx'
+# Куда сохранять: по умолчанию analysis.docx; DOCX_OUT позволяет собрать
+# копию рядом, пока основной файл открыт в Word.
+OUT = Path(os.environ['DOCX_OUT']) if os.environ.get('DOCX_OUT') else ROOT / 'analysis.docx'
 
 
 def collect_headings() -> list:

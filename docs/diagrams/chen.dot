@@ -1,16 +1,16 @@
 // ER-модель в нотации Чена.
 // Обозначения: прямоугольник — сущность, овал — атрибут, ромб — связь,
-// число на линии — кардинальность, ключевой атрибут выделен полужирным.
+// подпись на линии — кардинальность, ключевой атрибут выделен полужирным.
 //
-// Все 12 сущностей. Связи «многие ко многим» показаны ассоциативными
-// сущностями (BOOKINGROOM, BOOKINGSERVICE, ROOMAMENITY): у связи есть
-// собственные атрибуты, поэтому по правилам Чена она становится сущностью.
-// Отсюда связи на диаграмме — «один ко многим» через ромбы.
+// Показаны ключевые и наиболее важные атрибуты (21 из 45): полный набор
+// на одном листе даёт схему 44x33 см и нечитаем, поэтому остальные
+// атрибуты приведены на диаграммах Мартина и IDEF1x и в словаре данных.
+// Внешние ключи овалами не показаны — их роль играют связи.
 graph Chen {
-    graph [rankdir=LR, splines=true, nodesep=0.16, ranksep=0.40,
-           bgcolor="white", fontname="Times New Roman"];
-    node  [fontname="Times New Roman", fontsize=12];
-    edge  [fontname="Times New Roman", fontsize=9, color="#444444"];
+    graph [rankdir=LR, splines=true, nodesep=0.10, ranksep=0.28,
+           bgcolor="white", fontname="Arial"];
+    node  [fontname="Arial", fontsize=11];
+    edge  [fontname="Arial", fontsize=9, color="#444444"];
 
     // ---------- Сущности ----------
     USERS       [shape=box, style="filled", fillcolor="#e8f0fb", label="USERS"];
@@ -27,25 +27,48 @@ graph Chen {
     AUDITLOG    [shape=box, style="filled", fillcolor="#fbecec", label="AUDITLOG"];
 
     // ---------- Ключевые атрибуты ----------
-    a_users_id     [shape=ellipse, style="bold", label="id"];
-    a_clients_id   [shape=ellipse, style="bold", label="id"];
-    a_staff_id     [shape=ellipse, style="bold", label="id"];
-    a_roomtype_id  [shape=ellipse, style="bold", label="id"];
-    a_rooms_num    [shape=ellipse, style="bold", label="room_number"];
-    a_amenities_id [shape=ellipse, style="bold", label="id"];
-    a_service_id   [shape=ellipse, style="bold", label="id"];
-    a_booking_id   [shape=ellipse, style="bold", label="id"];
-    a_bookingroom_id   [shape=ellipse, style="bold", label="id"];
-    a_bookingservice_id [shape=ellipse, style="bold", label="id"];
-    a_roomamenity_id   [shape=ellipse, style="bold", label="id"];
-    a_audit_id     [shape=ellipse, style="bold", label="id"];
+    u_id  [shape=ellipse, style="bold", label="id"];
+    c_id  [shape=ellipse, style="bold", label="id"];
+    s_id  [shape=ellipse, style="bold", label="id"];
+    rt_id [shape=ellipse, style="bold", label="id"];
+    r_id  [shape=ellipse, style="bold", label="id"];
+    a_id  [shape=ellipse, style="bold", label="id"];
+    sv_id [shape=ellipse, style="bold", label="id"];
+    b_id  [shape=ellipse, style="bold", label="id"];
+    br_id [shape=ellipse, style="bold", label="id"];
+    bs_id [shape=ellipse, style="bold", label="id"];
+    ra_id [shape=ellipse, style="bold", label="id"];
+    al_id [shape=ellipse, style="bold", label="id"];
 
+    // ---------- Характерные атрибуты ----------
+    c_phone [shape=ellipse, label="телефон"];
+    rt_price[shape=ellipse, label="цена"];
+    r_num   [shape=ellipse, label="номер"];
+    r_status[shape=ellipse, label="статус"];
+    sv_price[shape=ellipse, label="цена"];
+    b_in    [shape=ellipse, label="заезд"];
+    b_out   [shape=ellipse, label="выезд"];
+    b_st    [shape=ellipse, label="статус"];
+    al_op   [shape=ellipse, label="операция"];
+
+    USERS -- u_id;
+    CLIENTS -- c_id; CLIENTS -- c_phone;
+    STAFF -- s_id;
+    ROOMTYPE -- rt_id; ROOMTYPE -- rt_price;
+    ROOMS -- r_id; ROOMS -- r_num; ROOMS -- r_status;
+    AMENITIES -- a_id;
+    SERVICE -- sv_id; SERVICE -- sv_price;
+    BOOKING -- b_id; BOOKING -- b_in; BOOKING -- b_out; BOOKING -- b_st;
+    BOOKINGROOM -- br_id;
+    BOOKINGSERVICE -- bs_id;
+    ROOMAMENITY -- ra_id;
+    AUDITLOG -- al_id; AUDITLOG -- al_op;
 
     // ---------- Связи ----------
-    d_client [shape=diamond, style="filled", fillcolor="#fde8d7", label="профиль"];
-    d_staff  [shape=diamond, style="filled", fillcolor="#fde8d7", label="профиль"];
-    d_parent [shape=diamond, style="filled", fillcolor="#fde8d7", label="родитель"];
-    d_type   [shape=diamond, style="filled", fillcolor="#fde8d7", label="тип"];
+    d_client [shape=diamond, style="filled", fillcolor="#fde8d7", label="имеет профиль"];
+    d_staff  [shape=diamond, style="filled", fillcolor="#fde8d7", label="имеет профиль"];
+    d_parent [shape=diamond, style="filled", fillcolor="#fde8d7", label="является родителем"];
+    d_type   [shape=diamond, style="filled", fillcolor="#fde8d7", label="относится к"];
     d_books  [shape=diamond, style="filled", fillcolor="#fde8d7", label="оформляет"];
     d_serves [shape=diamond, style="filled", fillcolor="#fde8d7", label="сопровождает"];
     d_b_room [shape=diamond, style="filled", fillcolor="#fde8d7", label="включает"];
@@ -55,54 +78,22 @@ graph Chen {
     d_r_amn  [shape=diamond, style="filled", fillcolor="#fde8d7", label="оснащён"];
     d_a_amn  [shape=diamond, style="filled", fillcolor="#fde8d7", label="входит"];
 
-    // ---------- Атрибуты к сущностям ----------
-    USERS -- a_users_id;
-    CLIENTS -- a_clients_id;
-    STAFF -- a_staff_id;
-    ROOMTYPE -- a_roomtype_id;
-    ROOMS -- a_rooms_num;
-    AMENITIES -- a_amenities_id;
-    SERVICE -- a_service_id;
-    BOOKING -- a_booking_id;
-    BOOKINGROOM -- a_bookingroom_id;
-    BOOKINGSERVICE -- a_bookingservice_id;
-    ROOMAMENITY -- a_roomamenity_id;
-    AUDITLOG -- a_audit_id;
+    // ---------- Кардинальность ----------
+    USERS -- d_client [label="1"];        d_client -- CLIENTS [label="0..1"];
+    USERS -- d_staff [label="1"];         d_staff -- STAFF [label="0..1"];
 
-    // ---------- Связи с кардинальностью ----------
-    USERS -- d_client [label="1"];
-    d_client -- CLIENTS [label="N"];
+    ROOMTYPE -- d_parent [label="0..1"];  d_parent -- ROOMTYPE [label="0..N"];
+    ROOMTYPE -- d_type [label="1"];       d_type -- ROOMS [label="0..N"];
 
-    USERS -- d_staff [label="1"];
-    d_staff -- STAFF [label="N"];
+    CLIENTS -- d_books [label="1"];       d_books -- BOOKING [label="0..N"];
+    STAFF -- d_serves [label="0..1"];     d_serves -- BOOKING [label="0..N"];
 
-    ROOMTYPE -- d_parent [label="1"];
-    d_parent -- ROOMTYPE [label="N"];
+    BOOKING -- d_b_room [label="1"];      d_b_room -- BOOKINGROOM [label="1..N"];
+    ROOMS -- d_r_room [label="1"];        d_r_room -- BOOKINGROOM [label="0..N"];
 
-    ROOMTYPE -- d_type [label="1"];
-    d_type -- ROOMS [label="N"];
+    BOOKING -- d_b_srv [label="1"];       d_b_srv -- BOOKINGSERVICE [label="0..N"];
+    SERVICE -- d_s_srv [label="1"];       d_s_srv -- BOOKINGSERVICE [label="0..N"];
 
-    CLIENTS -- d_books [label="1"];
-    d_books -- BOOKING [label="N"];
-
-    STAFF -- d_serves [label="1"];
-    d_serves -- BOOKING [label="N"];
-
-    BOOKING -- d_b_room [label="1"];
-    d_b_room -- BOOKINGROOM [label="N"];
-
-    ROOMS -- d_r_room [label="1"];
-    d_r_room -- BOOKINGROOM [label="N"];
-
-    BOOKING -- d_b_srv [label="1"];
-    d_b_srv -- BOOKINGSERVICE [label="N"];
-
-    SERVICE -- d_s_srv [label="1"];
-    d_s_srv -- BOOKINGSERVICE [label="N"];
-
-    ROOMS -- d_r_amn [label="1"];
-    d_r_amn -- ROOMAMENITY [label="N"];
-
-    AMENITIES -- d_a_amn [label="1"];
-    d_a_amn -- ROOMAMENITY [label="N"];
+    ROOMS -- d_r_amn [label="1"];         d_r_amn -- ROOMAMENITY [label="0..N"];
+    AMENITIES -- d_a_amn [label="1"];     d_a_amn -- ROOMAMENITY [label="0..N"];
 }
